@@ -1,0 +1,4244 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ComeID - Panel Administrativo</title>
+
+    <!-- Librerías -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://cdn.rawgit.com/davidshimjs/qrcodejs/gh-pages/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://rawgit.com/schmich/instascan-builds/master/instascan.min.js"></script>
+
+    <style id="themeStyles">
+        /* ESTILOS PARA TEMA OSCURO (POR DEFECTO) */
+        
+         :root {
+            --bg-primary: #050b2b;
+            --bg-secondary: #031b4e;
+            --bg-tertiary: #081238;
+            --bg-card: #0c1748;
+            --text-primary: #e0e0e0;
+            --text-secondary: #8cbfff;
+            --text-tertiary: #dce6ff;
+            --border-color: #165bd3;
+            --accent-color: #2b67ff;
+            --accent-hover: #17326f;
+            --success-color: #28a745;
+            --danger-color: #c62828;
+            --warning-color: #ffc107;
+            --header-height: 60px;
+            --sidebar-width: 280px;
+            --sidebar-collapsed: 80px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            transition: background 0.3s, color 0.3s;
+        }
+        /* HEADER */
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            height: var(--header-height);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+        
+        .header-logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+        }
+        
+        .header-user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .header-about {
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .header-about:hover {
+            color: var(--accent-color);
+        }
+        /* BOTÓN DE AYUDA EN EL HEADER */
+        
+        .header-help {
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 15px;
+        }
+        
+        .header-help:hover {
+            color: var(--accent-color);
+        }
+        
+        .header-menu-toggle {
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 20px;
+            display: none;
+        }
+        /* CONTAINER PRINCIPAL */
+        
+        .container {
+            display: flex;
+            height: 100vh;
+            margin-top: var(--header-height);
+        }
+        /* SIDEBAR */
+        
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            transition: width 0.3s, transform 0.3s;
+            height: calc(100vh - var(--header-height));
+            overflow-y: auto;
+            transform: translateX(0);
+        }
+        
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed);
+        }
+        
+        .sidebar.collapsed .menu button,
+        .sidebar.collapsed .dropdown-btn {
+            justify-content: center;
+            padding: 16px 0;
+        }
+        
+        .sidebar.collapsed .logo,
+        .sidebar.collapsed .menu-title,
+        .sidebar.collapsed .menu button span,
+        .sidebar.collapsed .dropdown-btn span {
+            display: none;
+        }
+        
+        .sidebar.collapsed .menu button i,
+        .sidebar.collapsed .dropdown-btn i {
+            margin: 0 auto;
+        }
+        
+        .toggle-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: flex-start;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 40px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+        }
+        
+        .menu-search {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: #111d55;
+            color: white;
+            margin-bottom: 20px;
+            display: block;
+        }
+        
+        .menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+        
+        .menu button {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 14px;
+            background: transparent;
+            color: var(--text-tertiary);
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.25s ease;
+            justify-content: flex-start;
+        }
+        
+        .menu button i {
+            width: 30px;
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+        
+        .menu button:hover {
+            background: var(--accent-hover);
+        }
+        
+        .menu button.active {
+            background: var(--accent-color);
+            color: white;
+        }
+        
+        .menu button.active i {
+            color: white;
+        }
+        
+        .menu button.hidden {
+            display: none;
+        }
+        
+        .menu-title {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            padding-left: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        /* DROPDOWN EXPORT Y QR */
+        
+        .dropdown {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .dropdown-btn {
+            width: 100%;
+            padding: 14px 18px;
+            background: transparent;
+            border: none;
+            color: var(--text-tertiary);
+            text-align: left;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+        }
+        
+        .dropdown-btn i {
+            width: 30px;
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+        
+        .dropdown-btn:hover {
+            background: var(--accent-hover);
+        }
+        
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: var(--bg-tertiary);
+            min-width: 200px;
+            box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.3);
+            z-index: 10000;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            left: 0;
+            top: 100%;
+            margin-top: 5px;
+        }
+        
+        .dropdown-content.show {
+            display: block;
+        }
+        
+        .dropdown-content a {
+            color: var(--text-tertiary);
+            padding: 12px 16px;
+            text-decoration: none;
+            display: block;
+            border-radius: 8px;
+            transition: background 0.25s ease;
+        }
+        
+        .dropdown-content a:hover {
+            background-color: var(--accent-hover);
+        }
+        
+        .dropdown-content a i {
+            margin-right: 8px;
+        }
+        /* CONTENT */
+        
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            height: calc(100vh - var(--header-height));
+        }
+        
+        .title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        /* CARDS */
+        
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 5px rgba(0, 191, 255, 0.1);
+        }
+        
+        .card h3 {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .card span {
+            display: block;
+            margin-top: 10px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        /* PANEL */
+        
+        .panel {
+            margin-top: 20px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .panel h2 {
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .search-box {
+            width: 100%;
+            max-width: 300px;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: #111d55;
+            color: white;
+        }
+        
+        .add-btn {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent-color);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: background 0.25s ease;
+        }
+        
+        .add-btn:hover {
+            background: var(--accent-hover);
+        }
+        
+        .add-btn i {
+            margin-right: 8px;
+        }
+        
+        .student-container {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            overflow-x: auto;
+        }
+        
+        .student-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .student-table th {
+            background: #111d55;
+            color: var(--text-secondary);
+            padding: 12px;
+            text-align: left;
+            white-space: nowrap;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .student-table td {
+            padding: 12px;
+            border-bottom: 1px solid #1f337a;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+        
+        .student-table tr:hover {
+            background: #111d55;
+        }
+        
+        .table-btn {
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 5px;
+            transition: transform 0.25s ease;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .edit-btn {
+            background: var(--border-color);
+            color: white;
+        }
+        
+        .delete-btn {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .delete-btn.hidden {
+            display: none;
+        }
+        
+        .table-btn:hover {
+            transform: scale(1.08);
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        /* CONFIG SECTION */
+        
+        .config-section {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .config-section h3 {
+            margin-bottom: 10px;
+            color: var(--accent-color);
+            font-size: 16px;
+        }
+        
+        .config-section label {
+            display: block;
+            margin-bottom: 6px;
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .config-input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: #111d55;
+            color: white;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .save-config-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent-color);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.25s ease;
+            font-size: 14px;
+        }
+        
+        .save-config-btn:hover {
+            background: var(--accent-hover);
+        }
+        /* FORMULARIO ESTUDIANTE */
+        
+        .form-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .form-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            width: 90%;
+            max-width: 450px;
+        }
+        
+        .form-content h2 {
+            margin-bottom: 15px;
+            color: var(--accent-color);
+            font-size: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: #111d55;
+            color: white;
+            font-size: 14px;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .form-actions button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.25s ease;
+            font-size: 14px;
+        }
+        
+        .btn-save {
+            background: var(--accent-color);
+            color: white;
+        }
+        
+        .btn-save:hover {
+            background: var(--accent-hover);
+        }
+        
+        .btn-cancel {
+            background: #666;
+            color: white;
+        }
+        
+        .btn-cancel:hover {
+            background: #555;
+        }
+        /* FORMULARIO DE GESTIÓN DE ROLES */
+        
+        .roles-form-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .roles-form-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .roles-form-content h2 {
+            margin-bottom: 15px;
+            color: var(--accent-color);
+            font-size: 20px;
+        }
+        
+        .roles-list {
+            margin-bottom: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .role-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .role-info {
+            flex: 1;
+        }
+        
+        .role-info p {
+            margin: 4px 0;
+            font-size: 14px;
+        }
+        
+        .role-info strong {
+            color: var(--text-secondary);
+        }
+        
+        .role-select {
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            background: #111d55;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .roles-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        /* MODAL QR */
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 15px;
+            color: var(--accent-color);
+            font-size: 20px;
+        }
+        
+        #codigoQR {
+            margin: 15px auto;
+            display: flex;
+            justify-content: center;
+        }
+        /* MODAL ESCÁNER */
+        
+        .scanner-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        .scanner-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+        
+        .scanner-container h2 {
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .scanner-video {
+            width: 100%;
+            max-width: 350px;
+            border-radius: 10px;
+            margin: 15px auto;
+            background: #000;
+        }
+        
+        .scanner-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .scanner-actions button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.25s ease;
+            font-size: 14px;
+        }
+        
+        .btn-start-scanner {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .btn-start-scanner:hover {
+            background: #218838;
+        }
+        
+        .btn-stop-scanner {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .btn-stop-scanner:hover {
+            background: #c82333;
+        }
+        
+        .btn-close-scanner {
+            background: #666;
+            color: white;
+        }
+        
+        .btn-close-scanner:hover {
+            background: #555;
+        }
+        
+        .scanner-result {
+            margin-top: 15px;
+            padding: 12px;
+            background: #111d55;
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            text-align: center;
+        }
+        /* LOADING SPINNER */
+        
+        .loading {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3000;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        /* NOTIFICATION */
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: white;
+            z-index: 3000;
+            display: none;
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
+            animation: fadeIn 0.3s, fadeOut 0.3s 2.7s;
+            font-size: 13px;
+            max-width: 300px;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+        }
+        /* MODAL TUTORIAL */
+        
+        .tutorial-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 4000;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        
+        .tutorial-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        
+        .tutorial-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .tutorial-header h2 {
+            color: var(--accent-color);
+            font-size: 20px;
+        }
+        
+        .tutorial-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        .tutorial-close:hover {
+            color: var(--accent-color);
+        }
+        
+        .tutorial-step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-color);
+        }
+        
+        .tutorial-step-icon {
+            font-size: 20px;
+            color: var(--accent-color);
+            margin-right: 12px;
+            min-width: 35px;
+            text-align: center;
+        }
+        
+        .tutorial-step-content h3 {
+            color: var(--text-primary);
+            font-size: 16px;
+            margin-bottom: 6px;
+        }
+        
+        .tutorial-step-content p {
+            color: var(--text-secondary);
+            line-height: 1.5;
+            font-size: 13px;
+        }
+        
+        .tutorial-step-content ul {
+            color: var(--text-secondary);
+            margin-top: 8px;
+            padding-left: 18px;
+        }
+        
+        .tutorial-step-content li {
+            margin-bottom: 4px;
+            font-size: 13px;
+        }
+        
+        .tutorial-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .tutorial-btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.25s ease;
+            font-size: 13px;
+        }
+        
+        .tutorial-btn-primary {
+            background: var(--accent-color);
+            color: white;
+        }
+        
+        .tutorial-btn-primary:hover {
+            background: var(--accent-hover);
+        }
+        
+        .tutorial-btn-secondary {
+            background: #666;
+            color: white;
+        }
+        
+        .tutorial-btn-secondary:hover {
+            background: #555;
+        }
+        /* TEMA CLARO */
+        
+        .light-theme {
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #e9ecef;
+            --bg-tertiary: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #212529;
+            --text-secondary: #495057;
+            --text-tertiary: #6c757d;
+            --border-color: #dee2e6;
+            --accent-color: #007bff;
+            --accent-hover: #0056b3;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+        }
+        
+        .light-theme .header-logo,
+        .light-theme .logo,
+        .light-theme .sidebar-logo {
+            color: var(--accent-color);
+        }
+        
+        .light-theme .student-table th {
+            background: #e9ecef;
+            color: var(--text-secondary);
+        }
+        
+        .light-theme .student-table td {
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .light-theme .student-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .light-theme .config-input,
+        .light-theme .search-box,
+        .light-theme .form-group input,
+        .light-theme .form-group select,
+        .light-theme .role-select {
+            background: #ffffff;
+            border: 1px solid #ced4da;
+            color: var(--text-primary);
+        }
+        
+        .light-theme .menu-search {
+            background: #ffffff;
+            border: 1px solid #ced4da;
+            color: var(--text-primary);
+        }
+        
+        .light-theme .notification {
+            background: #ffffff;
+            border: 1px solid #dee2e6;
+            color: var(--text-primary);
+        }
+        
+        .light-theme .card {
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .light-theme .tutorial-content,
+        .light-theme .tutorial-step,
+        .light-theme .roles-form-content,
+        .light-theme .role-item {
+            background: #ffffff;
+            border: 1px solid #dee2e6;
+        }
+        
+        .light-theme .tutorial-step {
+            border-left: 4px solid var(--accent-color);
+        }
+        /* FOOTER */
+        
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            padding: 8px 20px;
+            text-align: right;
+            font-size: 11px;
+            color: var(--text-tertiary);
+            z-index: 1000;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .light-theme .footer {
+            color: var(--text-secondary);
+        }
+        /* ESTILOS PARA GRÁFICOS MODERNOS */
+        
+        .chart-container {
+            position: relative;
+            height: 180px;
+            width: 100%;
+        }
+        /* ESTILO PARA EL MENÚ DESPLEGABLE EN MÓVIL */
+        
+        .mobile-menu {
+            display: none;
+            position: absolute;
+            top: 60px;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            z-index: 999;
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .mobile-menu.show {
+            display: block;
+        }
+        
+        .mobile-menu button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-tertiary);
+            text-align: left;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .mobile-menu button:hover {
+            background: var(--accent-hover);
+        }
+        /* RESPONSIVE */
+        
+        @media (max-width: 1200px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                padding: 0 15px;
+            }
+            .header-logo {
+                font-size: 20px;
+            }
+            .header-about,
+            .header-help {
+                font-size: 14px;
+            }
+            .header-user-info {
+                display: none;
+            }
+            .header-menu-toggle {
+                display: block;
+            }
+            .sidebar {
+                position: fixed;
+                top: 60px;
+                left: -100%;
+                width: var(--sidebar-width);
+                z-index: 1000;
+                transform: none;
+            }
+            .sidebar.open {
+                left: 0;
+            }
+            .content {
+                padding: 15px;
+            }
+            .footer {
+                padding: 6px 15px;
+                font-size: 10px;
+            }
+            .tutorial-content {
+                width: 95%;
+                max-height: 85vh;
+            }
+            .student-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-box {
+                width: 100%;
+                max-width: 100%;
+            }
+            .scanner-video {
+                width: 90%;
+            }
+            .cards {
+                grid-template-columns: 1fr;
+            }
+            .menu button span {
+                display: none;
+            }
+            .menu button i {
+                margin: 0 auto;
+            }
+            .dropdown-content {
+                left: 0;
+                right: auto;
+                top: 100%;
+                margin-top: 5px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .header-logo {
+                font-size: 18px;
+            }
+            .title {
+                font-size: 20px;
+            }
+            .card span {
+                font-size: 24px;
+            }
+            .form-content {
+                width: 95%;
+                padding: 20px;
+            }
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+            .scanner-container {
+                width: 95%;
+                padding: 15px;
+            }
+            .roles-form-content {
+                width: 95%;
+                padding: 20px;
+            }
+        }
+        
+        .sidebar-logo {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+        }
+        /* Estilos para el perfil de usuario */
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: background 0.25s ease;
+        }
+        
+        .user-profile:hover {
+            background: var(--accent-hover);
+        }
+        
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .user-profile-dropdown {
+            display: none;
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            width: 280px;
+            z-index: 10000;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .user-profile-dropdown.show {
+            display: block;
+        }
+        
+        .profile-header {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .profile-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .profile-details h3 {
+            font-size: 16px;
+            margin: 0;
+        }
+        
+        .profile-details p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        
+        .profile-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .profile-actions button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 8px;
+            transition: background 0.25s ease;
+        }
+        
+        .profile-actions button:hover {
+            opacity: 0.9;
+        }
+        /* Estilos para el perfil de usuario */
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: background 0.25s ease;
+        }
+        
+        .user-profile:hover {
+            background: var(--accent-hover);
+        }
+        
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .user-profile-dropdown {
+            display: none;
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            width: 280px;
+            z-index: 10000;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .user-profile-dropdown.show {
+            display: block;
+        }
+        
+        .profile-header {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .profile-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .profile-details h3 {
+            font-size: 16px;
+            margin: 0;
+        }
+        
+        .profile-details p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        
+        .profile-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .profile-actions button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 8px;
+            transition: background 0.25s ease;
+        }
+        
+        .profile-actions button:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<link rel="icon" type="image/png" href="logo.png (2).png">
+
+<body>
+
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <!-- HEADER CON LOGO, USUARIO, ACERCA DE Y AYUDA -->
+    <div class="header">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div class="header-menu-toggle" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars"></i>
+            </div>
+            <div class="header-logo" id="headerLogo">ComeID</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <!-- Perfil de Usuario -->
+            <div class="user-profile" onclick="toggleUserProfile()" id="userProfile">
+                <div class="user-avatar">
+                    <i class="fas fa-user-circle" style="font-size: 24px; color: var(--text-secondary);"></i>
+                </div>
+                <div class="user-info">
+                    <span id="userName" style="color: var(--text-primary); font-weight: bold; font-size: 14px;"></span>
+                    <span id="userRole" style="color: var(--text-secondary); font-size: 12px;"></span>
+                </div>
+                <i class="fas fa-chevron-down" style="color: var(--text-secondary); font-size: 12px;"></i>
+            </div>
+
+            <!-- Menú Desplegable del Perfil -->
+            <div class="user-profile-dropdown" id="userProfileDropdown">
+                <div class="profile-header">
+                    <div class="profile-avatar">
+                        <i class="fas fa-user-circle" style="font-size: 40px; color: var(--accent-color);"></i>
+                    </div>
+                    <div class="profile-details">
+                        <h3 id="profileName" style="color: var(--text-primary); margin-bottom: 5px;"></h3>
+                        <p id="profileRole" style="color: var(--text-secondary); margin-bottom: 5px;"></p>
+                        <p style="color: var(--text-secondary); font-size: 12px;">
+                            <strong>Último inicio de sesión:</strong> <span id="profileLastLogin"></span>
+                        </p>
+                    </div>
+                </div>
+                <div class="profile-actions">
+                    <button onclick="cerrarSesion()" style="width: 100%; padding: 10px; border: none; background: var(--danger-color); color: white; border-radius: 8px; cursor: pointer; font-weight: bold;">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                </button>
+                </div>
+            </div>
+
+            <div class="header-help" onclick="mostrarTutorial()" id="headerHelp">
+                <i class="fas fa-question-circle"></i>
+                <span id="headerAyuda">Ayuda</span>
+            </div>
+            <div class="header-about" onclick="mostrarAcercaDe()">
+                <i class="fas fa-circle-info"></i>
+                <span id="headerAcercaDe">Acerca de</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MENÚ MÓVIL -->
+    <div class="mobile-menu" id="mobileMenu">
+        <button onclick="mostrarDashboard(); closeMobileMenu();">
+            <i class="fas fa-chart-line"></i>
+            <span id="mobileDashboard">Dashboard</span>
+        </button>
+        <button onclick="mostrarEstudiantes(); closeMobileMenu();">
+            <i class="fas fa-users"></i>
+            <span id="mobileEstudiantes">Estudiantes</span>
+        </button>
+        <button onclick="mostrarEstudiantesPorNivel(); closeMobileMenu();">
+            <i class="fas fa-folder-open"></i>
+            <span id="mobilePorNivel">Por Nivel</span>
+        </button>
+        <button onclick="mostrarEstadisticas(); closeMobileMenu();">
+            <i class="fas fa-chart-pie"></i>
+            <span id="mobileEstadisticas">Estadísticas</span>
+        </button>
+        <button onclick="mostrarGestionRoles(); closeMobileMenu();">
+            <i class="fas fa-user-cog"></i>
+            <span id="mobileGestionRoles">Gestionar Roles</span>
+        </button>
+        <button onclick="toggleDropdownMobile(); closeMobileMenu();">
+            <i class="fas fa-download"></i>
+            <span id="mobileExportar">Exportar</span>
+        </button>
+        <div class="dropdown-content" id="dropdownExportMobile" style="display: none; position: static; box-shadow: none; border: none; background: transparent; padding-left: 30px;">
+            <button onclick="exportarAExcel();" style="width: 100%; text-align: left; padding: 8px 0; background: none; border: none; color: var(--text-tertiary); cursor: pointer;">
+                <i class="fas fa-file-excel" style="color: #28a745; margin-right: 8px;"></i>
+                <span id="mobileExportExcel">Excel</span>
+            </button>
+            <button onclick="exportarAPDF();" style="width: 100%; text-align: left; padding: 8px 0; background: none; border: none; color: var(--text-tertiary); cursor: pointer;">
+                <i class="fas fa-file-pdf" style="color: #dc3545; margin-right: 8px;"></i>
+                <span id="mobileExportPDF">PDF</span>
+            </button>
+        </div>
+        <button onclick="toggleQRDropdownMobile(); closeMobileMenu();">
+            <i class="fas fa-qrcode"></i>
+            <span id="mobileQR">QR</span>
+        </button>
+        <div class="dropdown-content" id="dropdownQRMobile" style="display: none; position: static; box-shadow: none; border: none; background: transparent; padding-left: 30px;">
+            <button onclick="mostrarQR();" style="width: 100%; text-align: left; padding: 8px 0; background: none; border: none; color: var(--text-tertiary); cursor: pointer;">
+                <i class="fas fa-plus" style="color: #28a745; margin-right: 8px;"></i>
+                <span id="mobileGenerarQR">Generar QR</span>
+            </button>
+            <button onclick="abrirScanner();" style="width: 100%; text-align: left; padding: 8px 0; background: none; border: none; color: var(--text-tertiary); cursor: pointer;">
+                <i class="fas fa-camera" style="color: #007bff; margin-right: 8px;"></i>
+                <span id="mobileEscanearQR">Escanear QR</span>
+            </button>
+        </div>
+        <button onclick="mostrarConfiguracion(); closeMobileMenu();">
+            <i class="fas fa-gear"></i>
+            <span id="mobileConfiguracion">Configuración</span>
+        </button>
+        <button onclick="cerrarSesion(); closeMobileMenu();">
+            <i class="fas fa-sign-out-alt"></i>
+            <span id="mobileCerrarSesion">Cerrar Sesión</span>
+        </button>
+    </div>
+
+    <!-- FOOTER CON VERSIÓN -->
+    <div class="footer" id="footerVersion">
+        <span id="versionText">Versión: 1.6.0 | Desarrollado por Bianka Fernanda Hernandez Araya</span>
+    </div>
+
+    <!-- MODAL TUTORIAL -->
+    <div class="tutorial-modal" id="tutorialModal">
+        <div class="tutorial-content">
+            <div class="tutorial-header">
+                <h2 id="tutorialTitle">Bienvenido a ComeID</h2>
+                <button class="tutorial-close" onclick="cerrarTutorial()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="tutorial-step">
+                <div class="tutorial-step-icon">
+                    <i class="fas fa-home"></i>
+                </div>
+                <div class="tutorial-step-content">
+                    <h3 id="tutorialPaso1Titulo">Bienvenido a ComeID</h3>
+                    <p id="tutorialPaso1Texto">
+                        Este sistema te ayudará a gestionar el comedor de tu institución de manera eficiente y automatizada. A continuación, te explicamos cómo empezar.
+                    </p>
+                </div>
+            </div>
+
+            <div class="tutorial-step">
+                <div class="tutorial-step-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="tutorial-step-content">
+                    <h3 id="tutorialPaso2Titulo">Dashboard - Panel de Control</h3>
+                    <p id="tutorialPaso2Texto">
+                        Aquí verás un resumen de:
+                    </p>
+                    <ul>
+                        <li><strong>Becados:</strong> Estudiantes con beca.</li>
+                        <li><strong>Pagan:</strong> Estudiantes que pagan por el servicio.</li>
+                        <li><strong>Total de estudiantes:</strong> Suma de todos los registrados.</li>
+                        <li><strong>Asistencias hoy:</strong> Estudiantes que han comido hoy.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="tutorial-step">
+                <div class="tutorial-step-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="tutorial-step-content">
+                    <h3 id="tutorialPaso3Titulo">Gestiona Estudiantes</h3>
+                    <p id="tutorialPaso3Texto">
+                        En el menú <strong>"Estudiantes"</strong> podrás:
+                    </p>
+                    <ul>
+                        <li><strong>Agregar:</strong> Registrar nuevos estudiantes con su nombre, sección, cédula, nivel y tipo (becado o pagante).</li>
+                        <li><strong>Editar:</strong> Modificar la información de un estudiante existente.</li>
+                        <li><strong>Eliminar:</strong> Solo el administrador puede eliminar estudiantes.</li>
+                        <li><strong>Buscar:</strong> Filtrar estudiantes por nombre, sección, nivel o tipo.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="tutorial-step">
+                <div class="tutorial-step-icon">
+                    <i class="fas fa-user-cog"></i>
+                </div>
+                <div class="tutorial-step-content">
+                    <h3 id="tutorialPasoRolesTitulo">Gestiona Roles de Usuario</h3>
+                    <p id="tutorialPasoRolesTexto">
+                        Usa el menú <strong>"Gestionar Roles"</strong> para asignar o cambiar roles a los usuarios (Admin, Profesor, Estudiante).
+                    </p>
+                </div>
+            </div>
+
+            <div class="tutorial-step">
+                <div class="tutorial-step-icon">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+                <div class="tutorial-step-content">
+                    <h3 id="tutorialPasoNivelTitulo">Organiza por Nivel</h3>
+                    <p id="tutorialPasoNivelTexto">
+                        Usa el menú <strong>"Por Nivel"</strong> para ver a los estudiantes agrupados por su nivel (7mo a 12mo).
+                    </p>
+                </div>
+            </div>
+
+            <div class="tutorial-step">
+                <div class="tutorial-step-icon">
+                    <i class="fas fa-qrcode"></i>
+                </div>
+                <div class="tutorial-step-content">
+                    <h3 id="tutorialPaso4Titulo">Genera y Escanea Códigos QR</h3>
+                    <p id="tutorialPaso4Texto">
+                        Usa el menú <strong>"QR"</strong> para:
+                    </p>
+                    <ul>
+                        <li><strong>Generar QR:</strong> Crea un código QR único para cada estudiante (con su nombre, cédula, sección, nivel y tipo).</li>
+                        <li><strong>Escanear QR:</strong> Registra la asistencia del estudiante escaneando su código QR con la cámara de tu dispositivo.</li>
+                    </ul>
+                    <p style="margin-top: 8px; font-style: italic; color: var(--text-secondary);">
+                        <strong>Tip:</strong> Usa la cámara trasera de tu dispositivo para escanear códigos QR más fácilmente.
+                    </p>
+                </div>
+            </div>
+
+            <div class="tutorial-step">
+                <div class="tutorial-step-icon">
+                    <i class="fas fa-file-export"></i>
+                </div>
+                <div class="tutorial-step-content">
+                    <h3 id="tutorialPaso5Titulo">Exporta Datos</h3>
+                    <p id="tutorialPaso5Texto">
+                        Desde el menú <strong>"Exportar"</strong> puedes descargar la lista de estudiantes en:
+                    </p>
+                    <ul>
+                        <li><strong>Excel:</strong> Para editar o analizar los datos en una hoja de cálculo.</li>
+                        <li><strong>PDF:</strong> Para imprimir o compartir un reporte profesional.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="tutorial-step">
+                <div class="tutorial-step-icon">
+                    <i class="fas fa-cog"></i>
+                </div>
+                <div class="tutorial-step-content">
+                    <h3 id="tutorialPaso6Titulo">Configura el Sistema</h3>
+                    <p id="tutorialPaso6Texto">
+                        En <strong>"Configuración"</strong> personaliza:
+                    </p>
+                    <ul>
+                        <li><strong>Nombre de la institución:</strong>...</li>
+                        <li><strong>Nombre del comedor:</strong> Ej: "Comedor Institucional".</li>
+                        <li><strong>Idioma:</strong> Español, Inglés, Portugués, Francés o Alemán.</li>
+                        <li><strong>Tema:</strong> Oscuro (recomendado) o Claro.</li>
+                        <li><strong>Horarios:</strong> Hora de apertura y cierre del comedor.</li>
+                        <li><strong>Precio:</strong> Costo para estudiantes que pagan.</li>
+                        <li><strong>Versión:</strong> Número de versión del sistema.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="tutorial-actions">
+                <button class="tutorial-btn tutorial-btn-secondary" onclick="cerrarTutorial(); localStorage.setItem('tutorialMostrado', 'true');" id="tutorialNoVolverAMostrarBtn">
+                    No volver a mostrar
+                </button>
+                <button class="tutorial-btn tutorial-btn-primary" onclick="cerrarTutorial()" id="tutorialEntendidoBtn">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <button id="toggleSidebar" class="toggle-btn" onclick="toggleSidebar()">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <div class="logo" id="sidebarLogo">
+                ComeID
+            </div>
+
+            <input type="text" id="menuSearch" class="menu-search" placeholder="Buscar función...">
+
+            <div class="menu">
+                <h4 class="menu-title" id="menuGeneralTitle">General</h4>
+
+                <button class="active" onclick="mostrarDashboard()">
+                    <i class="fas fa-chart-line"></i>
+                    <span id="menuDashboard">Dashboard</span>
+                </button>
+
+                <button onclick="mostrarEstudiantes()">
+                    <i class="fas fa-users"></i>
+                    <span id="menuEstudiantes">Estudiantes</span>
+                </button>
+
+                <button onclick="mostrarEstudiantesPorNivel()">
+                    <i class="fas fa-folder-open"></i>
+                    <span id="menuEstudiantesPorNivel">Por Nivel</span>
+                </button>
+
+                <button onclick="mostrarEstadisticas()">
+                    <i class="fas fa-chart-pie"></i>
+                    <span id="menuEstadisticas">Estadísticas</span>
+                </button>
+
+                <button onclick="mostrarGestionRoles()">
+                    <i class="fas fa-user-cog"></i>
+                    <span id="menuGestionRoles">Gestionar Roles</span>
+                </button>
+
+                <!-- MENÚ EXPORTAR -->
+                <div class="dropdown">
+                    <button class="dropdown-btn" onclick="toggleDropdown(event)">
+                        <i class="fas fa-download"></i>
+                        <span id="menuExportar">Exportar</span>
+                    </button>
+                    <div class="dropdown-content" id="dropdownExport">
+                        <a onclick="exportarAExcel()">
+                            <i class="fas fa-file-excel" style="color: #28a745;"></i> <span id="exportExcel">Excel</span>
+                        </a>
+                        <a onclick="exportarAPDF()">
+                            <i class="fas fa-file-pdf" style="color: #dc3545;"></i> <span id="exportPDF">PDF</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- BOTÓN UNIFICADO PARA QR -->
+                <div class="dropdown">
+                    <button class="dropdown-btn" onclick="toggleQRDropdown(event)">
+                        <i class="fas fa-qrcode"></i>
+                        <span id="menuQR">QR</span>
+                    </button>
+                    <div class="dropdown-content" id="dropdownQR">
+                        <a onclick="mostrarQR()">
+                            <i class="fas fa-plus" style="color: #28a745;"></i> <span id="menuGenerarQR">Generar QR</span>
+                        </a>
+                        <a onclick="abrirScanner()">
+                            <i class="fas fa-camera" style="color: #007bff;"></i> <span id="menuEscanearQR">Escanear QR</span>
+                        </a>
+                    </div>
+                </div>
+
+                <h4 class="menu-title" id="menuSistemaTitle">Sistema</h4>
+
+                <button onclick="mostrarConfiguracion()">
+                    <i class="fas fa-gear"></i>
+                    <span id="menuConfiguracion">Configuración</span>
+                </button>
+
+                <button onclick="cerrarSesion()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span id="menuCerrarSesion">Cerrar Sesión</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- CONTENIDO POR DEFECTO (Dashboard) -->
+            <div class="panel" id="contenido">
+                <h1 class="title">Panel Administrativo</h1>
+                <div class="cards">
+                    <div class="card">
+                        <h3>Becados</h3>
+                        <span id="becados">0</span>
+                    </div>
+                    <div class="card">
+                        <h3>Pagan</h3>
+                        <span id="pagados">0</span>
+                    </div>
+                    <div class="card">
+                        <h3>Total Estudiantes</h3>
+                        <span id="total">0</span>
+                    </div>
+                    <div class="card">
+                        <h3>Hoy Comieron</h3>
+                        <span id="comedor">0</span>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h2>Bienvenido al Dashboard de ComeID</h2>
+                    <p style="color: var(--text-secondary); text-align: center; font-style: italic; margin-top: 15px;">
+                        Aquí podrás gestionar el comedor de manera eficiente.
+                    </p>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 15px;">
+                        <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;">
+                            <h3 style="color: var(--text-secondary); margin-bottom: 10px;">Resumen del Comedor</h3>
+                            <p style="color: var(--text-primary); margin-bottom: 8px;"><strong>Becados:</strong> <span id="resumenBecadosValor">0</span></p>
+                            <p style="color: var(--text-primary); margin-bottom: 8px;"><strong>Estudiantes que pagan:</strong> <span id="resumenPaganValor">0</span></p>
+                            <p style="color: var(--text-primary); margin-bottom: 8px;"><strong>Total de estudiantes:</strong> <span id="resumenTotalValor">0</span></p>
+                            <p style="color: var(--text-primary);"><strong>Asistencias hoy:</strong> <span id="resumenHoyValor">0</span></p>
+                        </div>
+                        <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;">
+                            <h3 style="color: var(--text-secondary); margin-bottom: 10px;">Acciones Rápidas</h3>
+                            <button onclick="abrirFormularioEstudiante()" style="width: 100%; padding: 8px; margin-bottom: 8px; border: none; border-radius: 6px; background: var(--border-color); color: white; cursor: pointer; font-size: 13px;">
+                                Agregar Estudiante
+                            </button>
+                            <button onclick="mostrarEstudiantes()" style="width: 100%; padding: 8px; margin-bottom: 8px; border: none; border-radius: 6px; background: var(--border-color); color: white; cursor: pointer; font-size: 13px;">
+                                Ver Estudiantes
+                            </button>
+                            <button onclick="mostrarEstudiantesPorNivel()" style="width: 100%; padding: 8px; margin-bottom: 8px; border: none; border-radius: 6px; background: var(--border-color); color: white; cursor: pointer; font-size: 13px;">
+                                Ver por Nivel
+                            </button>
+                            <button onclick="mostrarEstadisticas()" style="width: 100%; padding: 8px; border: none; border-radius: 6px; background: var(--border-color); color: white; cursor: pointer; font-size: 13px;">
+                                Ver Estadísticas
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario para agregar/editar estudiante -->
+    <div class="form-container" id="formEstudiante">
+        <div class="form-content">
+            <h2 id="formTitle">Agregar Estudiante</h2>
+            <div class="form-group">
+                <label for="nombre" id="formNombreLabel">Nombre:</label>
+                <input type="text" id="nombre" placeholder=>
+            </div>
+            <div class="form-group">
+                <label for="seccion" id="formSeccionLabel">Sección:</label>
+                <input type="text" id="seccion" placeholder=>
+            </div>
+            <div class="form-group">
+                <label for="cedula" id="formCedulaLabel">Cédula:</label>
+                <input type="text" id="cedula" placeholder=>
+            </div>
+            <div class="form-group">
+                <label for="nivel" id="formNivelLabel">Nivel:</label>
+                <select id="nivel">
+                    <option value="7mo">7mo</option>
+                    <option value="8vo">8vo</option>
+                    <option value="9no">9no</option>
+                    <option value="10mo">10mo</option>
+                    <option value="11mo">11mo</option>
+                    <option value="12mo">12mo</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="tipo" id="formTipoLabel">Tipo:</label>
+                <select id="tipo">
+                    <option value="Becado" id="formTipoBecado">Becado</option>
+                    <option value="Paga" id="formTipoPaga">Paga</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <button class="btn-cancel" onclick="cerrarFormulario()" id="formCancelarBtn">Cancelar</button>
+                <button class="btn-save" onclick="guardarEstudiante()" id="formGuardarBtn">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario para gestionar roles de usuarios -->
+    <div class="roles-form-container" id="rolesForm">
+        <div class="roles-form-content">
+            <h2 id="rolesFormTitle">Gestionar Roles de Usuario</h2>
+            <div class="roles-list" id="rolesList">
+                <!-- Los usuarios se cargarán aquí dinámicamente -->
+            </div>
+            <div class="roles-actions">
+                <button class="btn-cancel" onclick="cerrarRolesForm()" id="rolesCancelarBtn">Cancelar</button>
+                <button class="btn-save" onclick="guardarRoles()" id="rolesGuardarBtn">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para QR -->
+    <div class="modal" id="modalQR">
+        <div class="modal-content">
+            <h2 id="modalQRTitle">Generar QR</h2>
+            <input type="text" id="cedulaQR" placeholder="Ingrese cédula del estudiante" style="padding: 12px; border-radius: 10px; background: #111d55; border: none; color: white; width: 80%; margin-bottom: 15px; font-size: 14px;">
+            <button onclick="generarQR()" style="padding: 12px 18px; background: var(--accent-color); border: none; border-radius: 8px; color: white; cursor: pointer; margin-bottom: 15px; font-size: 14px;" id="modalQRGenerarBtn">
+                <i class="fas fa-qrcode"></i> <span id="modalQRGenerarText">Generar QR</span>
+            </button>
+            <div id="codigoQR"></div>
+            <div class="form-actions">
+                <button class="btn-cancel" onclick="cerrarQR()" id="modalQRCerrarBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Escáner de QR -->
+    <div class="scanner-modal" id="scannerModal">
+        <div class="scanner-container">
+            <h2 id="scannerTitle">Escanear Código QR</h2>
+            <div style="position: relative;">
+                <video id="scannerVideo" class="scanner-video"></video>
+                <div id="scannerResult" class="scanner-result" style="display: none;"></div>
+            </div>
+            <div class="scanner-actions">
+                <button class="btn-start-scanner" onclick="solicitarPermisoCamara()" id="startScannerBtn">
+                    <i class="fas fa-play"></i> <span id="scannerIniciarBtn">Iniciar Escáner</span>
+                </button>
+                <button class="btn-stop-scanner" onclick="detenerScanner()" id="stopScannerBtn" style="display: none;">
+                    <i class="fas fa-stop"></i> <span id="scannerDetenerBtn">Detener</span>
+                </button>
+                <button class="btn-close-scanner" onclick="cerrarScanner()" id="scannerCerrarBtn">
+                    <i class="fas fa-times"></i> <span id="scannerCerrarText">Cerrar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // CONFIGURACIÓN Y VARIABLES GLOBALES
+        // =============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCP6Jjjn4H601ecoIw0oEVdI2gsqmnhYac",
+            authDomain: "comeid-670b9.firebaseapp.com",
+            projectId: "comeid-670b9",
+            storageBucket: "comeid-670b9.firebasestorage.app",
+            messagingSenderId: "908625018259",
+            appId: "1:908625018259:web:401295fd3fb2ed06b67c66",
+            measurementId: "G-0RWYEVYDRL"
+        };
+
+        // Inicializar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Datos globales
+        let estudiantes = [];
+        let scanner = null;
+        let configuracion = {
+            institucion: "CTP de Liberia",
+            comedor: "Comedor Institucional",
+            idioma: "Español",
+            tema: "Oscuro",
+            apertura: "10:00",
+            cierre: "13:00",
+            precio: 1000,
+            version: "1.6.0"
+        };
+        let indiceEditar = -1;
+        let usuarioActual = null;
+        let usuarios = [];
+        let rolesModificados = {};
+
+        // Traducciones para los 5 idiomas
+        const traducciones = {
+            Español: {
+                headerLogo: "ComeID",
+                headerAcercaDe: "Acerca de",
+                headerAyuda: "Ayuda",
+                headerRoleAdmin: "Admin",
+                headerRoleProfesor: "Profesor",
+                headerRoleEstudiante: "Estudiante",
+                versionText: "Versión: 1.6.0 | Desarrollado por Bianka Fernanda Hernandez Araya",
+                sidebarLogo: "ComeID",
+                menuGeneralTitle: "General",
+                menuDashboard: "Dashboard",
+                menuEstudiantes: "Estudiantes",
+                menuEstudiantesPorNivel: "Por Nivel",
+                menuEstadisticas: "Estadísticas",
+                menuQR: "QR",
+                menuGenerarQR: "Generar QR",
+                menuEscanearQR: "Escanear QR",
+                menuGestionRoles: "Gestionar Roles",
+                menuSistemaTitle: "Sistema",
+                menuConfiguracion: "Configuración",
+                menuCerrarSesion: "Cerrar Sesión",
+                menuExportar: "Exportar",
+                exportExcel: "Excel",
+                exportPDF: "PDF",
+                dashboardTitle: "Panel Administrativo",
+                estudiantesTitle: "Gestión de Estudiantes",
+                estadisticasTitle: "Estadísticas del Comedor",
+                configuracionTitle: "Configuración del Sistema",
+                acercaDeTitle: "Acerca de ComeID",
+                cardBecadosTitle: "Becados",
+                cardPaganTitle: "Pagan",
+                cardTotalTitle: "Total Estudiantes",
+                cardHoyComieronTitle: "Hoy Comieron",
+                welcomeTitle: "Bienvenido al Dashboard de ComeID",
+                welcomeSubtitle: "Aquí podrás gestionar el comedor de manera eficiente.",
+                resumenTitle: "Resumen del Comedor",
+                resumenBecados: "Becados:",
+                resumenPagan: "Estudiantes que pagan:",
+                resumenTotal: "Total de estudiantes:",
+                resumenHoy: "Asistencias hoy:",
+                accionesRapidasTitle: "Acciones Rápidas",
+                btnAgregarEstudiante: "Agregar Estudiante",
+                btnVerEstudiantes: "Ver Estudiantes",
+                btnVerPorNivel: "Ver por Nivel",
+                btnVerEstadisticas: "Ver Estadísticas",
+                formTitle: "Agregar Estudiante",
+                formNombreLabel: "Nombre:",
+                formSeccionLabel: "Sección:",
+                formCedulaLabel: "Cédula:",
+                formNivelLabel: "Nivel:",
+                formTipoLabel: "Tipo:",
+                formTipoBecado: "Becado",
+                formTipoPaga: "Paga",
+                formCancelarBtn: "Cancelar",
+                formGuardarBtn: "Guardar",
+                rolesFormTitle: "Gestionar Roles de Usuario",
+                rolesFormNombre: "Nombre:",
+                rolesFormCorreo: "Correo:",
+                rolesFormRol: "Rol:",
+                rolesFormAdmin: "Admin",
+                rolesFormProfesor: "Profesor",
+                rolesFormEstudiante: "Estudiante",
+                rolesCancelarBtn: "Cancelar",
+                rolesGuardarBtn: "Guardar Cambios",
+                rolesExito: "Roles actualizados correctamente",
+                rolesError: "Error al actualizar roles",
+                modalQRTitle: "Generar QR",
+                modalQRGenerarText: "Generar QR",
+                modalQRCerrarBtn: "Cerrar",
+                scannerTitle: "Escanear Código QR",
+                scannerIniciarBtn: "Iniciar Escáner",
+                scannerDetenerBtn: "Detener",
+                scannerCerrarText: "Cerrar",
+                configTitle: "Configuración del Sistema",
+                configInstitucionLabel: "Nombre de la Institución",
+                configComedorLabel: "Nombre del Comedor",
+                configIdiomaLabel: "Idioma",
+                configTemaLabel: "Tema",
+                configTemaOscuro: "Oscuro",
+                configTemaClaro: "Claro",
+                configAperturaLabel: "Hora de Apertura",
+                configCierreLabel: "Hora de Cierre",
+                configPrecioLabel: "Precio para Estudiantes que Pagan (₡)",
+                configGuardarBtn: "Guardar Cambios",
+                acercaDeDescripcion: "<strong>ComeID</strong> es un sistema de gestión de comedor institucional desarrollado para facilitar el control de estudiantes, registro de comidas y generación de reportes.",
+                acercaDeVersion: "<strong>Versión:</strong> 1.6.0",
+                acercaDeDesarrollado: "<strong>Desarrollado por:</strong> Bianka Fernanda Hernandez Araya.",
+                notificacionError: "Error",
+                notificacionExito: "Éxito",
+                notificacionCamposVacios: "Complete todos los campos",
+                notificacionCedulaExistente: "Ya existe un estudiante con esa cédula",
+                notificacionEstudianteGuardado: "Estudiante guardado correctamente",
+                notificacionEstudianteActualizado: "Estudiante actualizado correctamente",
+                notificacionEstudianteEliminado: "Estudiante eliminado correctamente",
+                notificacionConfiguracionGuardada: "Configuración guardada correctamente",
+                notificacionSinPermiso: "No tienes permiso para realizar esta acción",
+                notificacionEstudianteEncontrado: "Estudiante encontrado:",
+                notificacionEstudianteNoEncontrado: "No se encontró un estudiante con el código:",
+                notificacionAsistenciaRegistrada: "Asistencia registrada para:",
+                notificacionCamaraNoSoportada: "El navegador no soporta el acceso a la cámara.",
+                notificacionErrorCamara: "Error al acceder a la cámara: ",
+                notificacionPermisoDenegado: "Permiso denegado para acceder a la cámara. Por favor, permite el acceso desde la barra de direcciones del navegador y vuelve a intentarlo.",
+                notificacionCamaraNoEncontrada: "No se encontró ninguna cámara en este dispositivo.",
+                notificacionCedulaVacia: "Ingrese una cédula",
+                notificacionCamposObligatorios: "Complete todos los campos",
+                notificacionPermisoNoSolicitado: "Por favor, haz clic en 'Permitir' cuando se solicite acceso a la cámara.",
+                estadisticasResumenTitle: "Resumen",
+                estadisticasPorcentajeTitle: "Porcentaje",
+                estadisticasBecados: "Becados",
+                estadisticasPagan: "Estudiantes que pagan",
+                estadisticasTotal: "Total",
+                estadisticasAsistenciasHoy: "Asistencias hoy",
+                estadisticasGraficoTitle: "Gráfico de Estudiantes",
+                tablaNombre: "Nombre",
+                tablaSeccion: "Sección",
+                tablaNivel: "Nivel",
+                tablaTipo: "Tipo",
+                tablaQR: "Cédula",
+                tablaAcciones: "Acciones",
+                tablaSinResultados: "No se encontraron resultados",
+                btnEditar: "Editar",
+                btnEliminar: "Eliminar",
+                btnBuscar: "Buscar estudiante...",
+                btnAgregar: "Agregar Estudiante",
+                tutorialTitle: "Bienvenido a ComeID",
+                tutorialPaso1Titulo: "Bienvenido a ComeID",
+                tutorialPaso1Texto: "Este sistema te ayudará a gestionar el comedor de tu institución de manera eficiente y automatizada. A continuación, te explicamos cómo empezar.",
+                tutorialPaso2Titulo: "Dashboard - Panel de Control",
+                tutorialPaso2Texto: "Aquí verás un resumen de:",
+                tutorialPaso3Titulo: "Gestiona Estudiantes",
+                tutorialPaso3Texto: 'En el menú "Estudiantes" podrás:',
+                tutorialPasoRolesTitulo: "Gestiona Roles de Usuario",
+                tutorialPasoRolesTexto: 'Usa el menú "Gestionar Roles" para asignar o cambiar roles a los usuarios (Admin, Profesor, Estudiante).',
+                tutorialPasoNivelTitulo: "Organiza por Nivel",
+                tutorialPasoNivelTexto: 'Usa el menú "Por Nivel" para ver a los estudiantes agrupados por su nivel (7mo a 12mo).',
+                tutorialPaso4Titulo: "Genera y Escanea Códigos QR",
+                tutorialPaso4Texto: 'Usa el menú "QR" para:',
+                tutorialPaso5Titulo: "Exporta Datos",
+                tutorialPaso5Texto: 'Desde el menú "Exportar" puedes descargar la lista de estudiantes en:',
+                tutorialPaso6Titulo: "Configura el Sistema",
+                tutorialPaso6Texto: 'En "Configuración" personaliza:',
+                tutorialNoVolverAMostrarBtn: "No volver a mostrar",
+                tutorialEntendidoBtn: "Entendido",
+                mobileDashboard: "Dashboard",
+                mobileEstudiantes: "Estudiantes",
+                mobilePorNivel: "Por Nivel",
+                mobileEstadisticas: "Estadísticas",
+                mobileGestionRoles: "Gestionar Roles",
+                mobileExportar: "Exportar",
+                mobileExportExcel: "Excel",
+                mobileExportPDF: "PDF",
+                mobileQR: "QR",
+                mobileGenerarQR: "Generar QR",
+                mobileEscanearQR: "Escanear QR",
+                mobileConfiguracion: "Configuración",
+                mobileCerrarSesion: "Cerrar Sesión"
+            },
+            English: {
+                headerLogo: "ComeID",
+                headerAcercaDe: "About",
+                headerAyuda: "Help",
+                headerRoleAdmin: "Admin",
+                headerRoleProfesor: "Teacher",
+                headerRoleEstudiante: "Student",
+                versionText: "Version: 1.6.0 | Developed by Bianka Fernanda Hernandez Araya",
+                sidebarLogo: "ComeID",
+                menuGeneralTitle: "General",
+                menuDashboard: "Dashboard",
+                menuEstudiantes: "Students",
+                menuEstudiantesPorNivel: "By Level",
+                menuEstadisticas: "Statistics",
+                menuQR: "QR",
+                menuGenerarQR: "Generate QR",
+                menuEscanearQR: "Scan QR",
+                menuGestionRoles: "Manage Roles",
+                menuSistemaTitle: "System",
+                menuConfiguracion: "Settings",
+                menuCerrarSesion: "Log Out",
+                menuExportar: "Export",
+                exportExcel: "Excel",
+                exportPDF: "PDF",
+                dashboardTitle: "Admin Panel",
+                estudiantesTitle: "Student Management",
+                estadisticasTitle: "Cafeteria Statistics",
+                configuracionTitle: "System Settings",
+                acercaDeTitle: "About ComeID",
+                cardBecadosTitle: "Scholarship",
+                cardPaganTitle: "Paying",
+                cardTotalTitle: "Total Students",
+                cardHoyComieronTitle: "Ate Today",
+                welcomeTitle: "Welcome to ComeID Dashboard",
+                welcomeSubtitle: "Here you can manage the cafeteria efficiently.",
+                resumenTitle: "Cafeteria Summary",
+                resumenBecados: "Scholarship:",
+                resumenPagan: "Paying:",
+                resumenTotal: "Total:",
+                resumenHoy: "Today's Attendance:",
+                accionesRapidasTitle: "Quick Actions",
+                btnAgregarEstudiante: "Add Student",
+                btnVerEstudiantes: "View Students",
+                btnVerPorNivel: "View by Level",
+                btnVerEstadisticas: "View Statistics",
+                formTitle: "Add Student",
+                formNombreLabel: "Name:",
+                formSeccionLabel: "Section:",
+                formCedulaLabel: "ID:",
+                formNivelLabel: "Level:",
+                formTipoLabel: "Type:",
+                formTipoBecado: "Scholarship",
+                formTipoPaga: "Paying",
+                formCancelarBtn: "Cancel",
+                formGuardarBtn: "Save",
+                rolesFormTitle: "Manage User Roles",
+                rolesFormNombre: "Name:",
+                rolesFormCorreo: "Email:",
+                rolesFormRol: "Role:",
+                rolesFormAdmin: "Admin",
+                rolesFormProfesor: "Teacher",
+                rolesFormEstudiante: "Student",
+                rolesCancelarBtn: "Cancel",
+                rolesGuardarBtn: "Save Changes",
+                rolesExito: "Roles updated successfully",
+                rolesError: "Error updating roles",
+                modalQRTitle: "Generate QR",
+                modalQRGenerarText: "Generate QR",
+                modalQRCerrarBtn: "Close",
+                scannerTitle: "Scan QR Code",
+                scannerIniciarBtn: "Start Scanner",
+                scannerDetenerBtn: "Stop",
+                scannerCerrarText: "Close",
+                configTitle: "System Settings",
+                configInstitucionLabel: "Institution Name",
+                configComedorLabel: "Cafeteria Name",
+                configIdiomaLabel: "Language",
+                configTemaLabel: "Theme",
+                configTemaOscuro: "Dark",
+                configTemaClaro: "Light",
+                configAperturaLabel: "Opening Time",
+                configCierreLabel: "Closing Time",
+                configPrecioLabel: "Price for Paying Students (₡)",
+                configGuardarBtn: "Save Changes",
+                acercaDeDescripcion: "<strong>ComeID</strong> is a cafeteria management system developed to facilitate student control, meal registration, and report generation.",
+                acercaDeVersion: "<strong>Version:</strong> 1.6.0",
+                acercaDeDesarrollado: "<strong>Developed by:</strong> Bianka Fernanda Hernandez Araya.",
+                notificacionError: "Error",
+                notificacionExito: "Success",
+                notificacionCamposVacios: "Fill in all fields",
+                notificacionCedulaExistente: "A student with this ID already exists",
+                notificacionEstudianteGuardado: "Student saved successfully",
+                notificacionEstudianteActualizado: "Student updated successfully",
+                notificacionEstudianteEliminado: "Student deleted successfully",
+                notificacionConfiguracionGuardada: "Settings saved successfully",
+                notificacionSinPermiso: "You do not have permission to perform this action",
+                notificacionEstudianteEncontrado: "Student found:",
+                notificacionEstudianteNoEncontrado: "No student found with code:",
+                notificacionAsistenciaRegistrada: "Attendance registered for:",
+                notificacionCamaraNoSoportada: "Browser does not support camera access.",
+                notificacionErrorCamara: "Error accessing camera: ",
+                notificacionPermisoDenegado: "Camera access denied. Please allow access from the browser's address bar and try again.",
+                notificacionCamaraNoEncontrada: "No camera found on this device.",
+                notificacionCedulaVacia: "Enter an ID",
+                notificacionCamposObligatorios: "Fill in all fields",
+                notificacionPermisoNoSolicitado: "Please click 'Allow' when prompted for camera access.",
+                estadisticasResumenTitle: "Summary",
+                estadisticasPorcentajeTitle: "Percentage",
+                estadisticasBecados: "Scholarship",
+                estadisticasPagan: "Paying",
+                estadisticasTotal: "Total",
+                estadisticasAsistenciasHoy: "Today's Attendance",
+                estadisticasGraficoTitle: "Student Chart",
+                tablaNombre: "Name",
+                tablaSeccion: "Section",
+                tablaNivel: "Level",
+                tablaTipo: "Type",
+                tablaQR: "ID",
+                tablaAcciones: "Actions",
+                tablaSinResultados: "No results found",
+                btnEditar: "Edit",
+                btnEliminar: "Delete",
+                btnBuscar: "Search function...",
+                btnAgregar: "Add Student",
+                tutorialTitle: "Welcome to ComeID",
+                tutorialPaso1Titulo: "Welcome to ComeID",
+                tutorialPaso1Texto: "This system will help you manage your institution's cafeteria efficiently and automatically. Below, we explain how to get started.",
+                tutorialPaso2Titulo: "Dashboard - Control Panel",
+                tutorialPaso2Texto: "Here you will see a summary of:",
+                tutorialPaso3Titulo: "Manage Students",
+                tutorialPaso3Texto: 'In the "Students" menu you can:',
+                tutorialPasoRolesTitulo: "Manage User Roles",
+                tutorialPasoRolesTexto: 'Use the "Manage Roles" menu to assign or change roles to users (Admin, Teacher, Student).',
+                tutorialPasoNivelTitulo: "Organize by Level",
+                tutorialPasoNivelTexto: 'Use the "By Level" menu to see students grouped by their level (7th to 12th).',
+                tutorialPaso4Titulo: "Generate and Scan QR Codes",
+                tutorialPaso4Texto: 'Use the "QR" menu to:',
+                tutorialPaso5Titulo: "Export Data",
+                tutorialPaso5Texto: 'From the "Export" menu you can download the student list in:',
+                tutorialPaso6Titulo: "Configure the System",
+                tutorialPaso6Texto: 'In "Settings" customize:',
+                tutorialNoVolverAMostrarBtn: "Don't show again",
+                tutorialEntendidoBtn: "Understood",
+                mobileDashboard: "Dashboard",
+                mobileEstudiantes: "Students",
+                mobilePorNivel: "By Level",
+                mobileEstadisticas: "Statistics",
+                mobileGestionRoles: "Manage Roles",
+                mobileExportar: "Export",
+                mobileExportExcel: "Excel",
+                mobileExportPDF: "PDF",
+                mobileQR: "QR",
+                mobileGenerarQR: "Generate QR",
+                mobileEscanearQR: "Scan QR",
+                mobileConfiguracion: "Settings",
+                mobileCerrarSesion: "Log Out"
+            },
+            Português: {
+                headerLogo: "ComeID",
+                headerAcercaDe: "Sobre",
+                headerAyuda: "Ajuda",
+                headerRoleAdmin: "Admin",
+                headerRoleProfesor: "Professor",
+                headerRoleEstudiante: "Estudante",
+                versionText: "Versão: 1.6.0 | Desenvolvido por Bianka Fernanda Hernandez Araya",
+                sidebarLogo: "ComeID",
+                menuGeneralTitle: "Geral",
+                menuDashboard: "Painel",
+                menuEstudiantes: "Estudantes",
+                menuEstudiantesPorNivel: "Por Nível",
+                menuEstadisticas: "Estatísticas",
+                menuQR: "QR",
+                menuGenerarQR: "Gerar QR",
+                menuEscanearQR: "Escanear QR",
+                menuGestionRoles: "Gerenciar Funções",
+                menuSistemaTitle: "Sistema",
+                menuConfiguracion: "Configurações",
+                menuCerrarSesion: "Sair",
+                menuExportar: "Exportar",
+                exportExcel: "Excel",
+                exportPDF: "PDF",
+                dashboardTitle: "Painel Administrativo",
+                estudiantesTitle: "Gestão de Estudantes",
+                estadisticasTitle: "Estatísticas da Cantina",
+                configuracionTitle: "Configurações do Sistema",
+                acercaDeTitle: "Sobre o ComeID",
+                cardBecadosTitle: "Bolsistas",
+                cardPaganTitle: "Pagantes",
+                cardTotalTitle: "Total de Estudantes",
+                cardHoyComieronTitle: "Almoçaram Hoje",
+                welcomeTitle: "Bem-vindo ao Painel ComeID",
+                welcomeSubtitle: "Aqui você pode gerenciar a cantina de forma eficiente.",
+                resumenTitle: "Resumo da Cantina",
+                resumenBecados: "Bolsistas:",
+                resumenPagan: "Pagantes:",
+                resumenTotal: "Total de estudantes:",
+                resumenHoy: "Presenças hoje:",
+                accionesRapidasTitle: "Ações Rápidas",
+                btnAgregarEstudiante: "Adicionar Estudante",
+                btnVerEstudiantes: "Ver Estudantes",
+                btnVerPorNivel: "Ver por Nível",
+                btnVerEstadisticas: "Ver Estatísticas",
+                formTitle: "Adicionar Estudante",
+                formNombreLabel: "Nome:",
+                formSeccionLabel: "Turma:",
+                formCedulaLabel: "Matrícula:",
+                formNivelLabel: "Nível:",
+                formTipoLabel: "Tipo:",
+                formTipoBecado: "Bolsista",
+                formTipoPaga: "Pagante",
+                formCancelarBtn: "Cancelar",
+                formGuardarBtn: "Salvar",
+                rolesFormTitle: "Gerenciar Funções de Usuário",
+                rolesFormNombre: "Nome:",
+                rolesFormCorreo: "E-mail:",
+                rolesFormRol: "Função:",
+                rolesFormAdmin: "Admin",
+                rolesFormProfesor: "Professor",
+                rolesFormEstudiante: "Estudante",
+                rolesCancelarBtn: "Cancelar",
+                rolesGuardarBtn: "Salvar Alterações",
+                rolesExito: "Funções atualizadas com sucesso",
+                rolesError: "Erro ao atualizar funções",
+                modalQRTitle: "Gerar QR",
+                modalQRGenerarText: "Gerar QR",
+                modalQRCerrarBtn: "Fechar",
+                scannerTitle: "Escanear Código QR",
+                scannerIniciarBtn: "Iniciar Scanner",
+                scannerDetenerBtn: "Parar",
+                scannerCerrarText: "Fechar",
+                configTitle: "Configurações do Sistema",
+                configInstitucionLabel: "Nome da Instituição",
+                configComedorLabel: "Nome da Cantina",
+                configIdiomaLabel: "Idioma",
+                configTemaLabel: "Tema",
+                configTemaOscuro: "Escuro",
+                configTemaClaro: "Claro",
+                configAperturaLabel: "Horário de Abertura",
+                configCierreLabel: "Horário de Fechamento",
+                configPrecioLabel: "Preço para Estudantes Pagantes (₡)",
+                configGuardarBtn: "Salvar Alterações",
+                acercaDeDescripcion: "<strong>ComeID</strong> é um sistema de gestão de cantina institucional desenvolvido para facilitar o controle de estudantes, registro de refeições e geração de relatórios.",
+                acercaDeVersion: "<strong>Versão:</strong> 1.6.0",
+                acercaDeDesarrollado: "<strong>Desenvolvido por:</strong> Bianka Fernanda Hernandez Araya.",
+                notificacionError: "Erro",
+                notificacionExito: "Sucesso",
+                notificacionCamposVacios: "Preencha todos os campos",
+                notificacionCedulaExistente: "Já existe um estudante com esta matrícula",
+                notificacionEstudianteGuardado: "Estudante salvo com sucesso",
+                notificacionEstudianteActualizado: "Estudante atualizado com sucesso",
+                notificacionEstudianteEliminado: "Estudante excluído com sucesso",
+                notificacionConfiguracionGuardada: "Configurações salvas com sucesso",
+                notificacionSinPermiso: "Você não tem permissão para realizar esta ação",
+                notificacionEstudianteEncontrado: "Estudante encontrado:",
+                notificacionEstudianteNoEncontrado: "Nenhum estudante encontrado com o código:",
+                notificacionAsistenciaRegistrada: "Presença registrada para:",
+                notificacionCamaraNoSoportada: "O navegador não suporta acesso à câmera.",
+                notificacionErrorCamara: "Erro ao acessar a câmera: ",
+                notificacionPermisoDenegado: "Acesso à câmera negado. Por favor, permita o acesso a partir da barra de endereços do navegador e tente novamente.",
+                notificacionCamaraNoEncontrada: "Nenhuma câmera encontrada neste dispositivo.",
+                notificacionCedulaVacia: "Digite uma matrícula",
+                notificacionCamposObligatorios: "Preencha todos os campos",
+                notificacionPermisoNoSolicitado: "Por favor, clique em 'Permitir' quando solicitado acesso à câmera.",
+                estadisticasResumenTitle: "Resumo",
+                estadisticasPorcentajeTitle: "Porcentagem",
+                estadisticasBecados: "Bolsistas",
+                estadisticasPagan: "Pagantes",
+                estadisticasTotal: "Total",
+                estadisticasAsistenciasHoy: "Presenças Hoje",
+                estadisticasGraficoTitle: "Gráfico de Estudantes",
+                tablaNombre: "Nome",
+                tablaSeccion: "Turma",
+                tablaNivel: "Nível",
+                tablaTipo: "Tipo",
+                tablaQR: "Matrícula",
+                tablaAcciones: "Ações",
+                tablaSinResultados: "Nenhum resultado encontrado",
+                btnEditar: "Editar",
+                btnEliminar: "Excluir",
+                btnBuscar: "Buscar função...",
+                btnAgregar: "Adicionar Estudante",
+                tutorialTitle: "Bem-vindo ao ComeID",
+                tutorialPaso1Titulo: "Bem-vindo ao ComeID",
+                tutorialPaso1Texto: "Este sistema vai ajudar você a gerenciar a cantina da sua instituição de forma eficiente e automatizada. A seguir, explicamos como começar.",
+                tutorialPaso2Titulo: "Painel - Painel de Controle",
+                tutorialPaso2Texto: "Aqui você verá um resumo de:",
+                tutorialPaso3Titulo: "Gerencie Estudantes",
+                tutorialPaso3Texto: 'No menu "Estudantes" você poderá:',
+                tutorialPasoRolesTitulo: "Gerencie Funções de Usuário",
+                tutorialPasoRolesTexto: 'Use o menu "Gerenciar Funções" para atribuir ou alterar funções dos usuários (Admin, Professor, Estudante).',
+                tutorialPasoNivelTitulo: "Organize por Nível",
+                tutorialPasoNivelTexto: 'Use o menu "Por Nível" para ver os estudantes agrupados por nível (7º ao 12º).',
+                tutorialPaso4Titulo: "Gere e Escaneie Códigos QR",
+                tutorialPaso4Texto: 'Use o menu "QR" para:',
+                tutorialPaso5Titulo: "Exporte Dados",
+                tutorialPaso5Texto: 'No menu "Exportar" você pode baixar a lista de estudantes em:',
+                tutorialPaso6Titulo: "Configure o Sistema",
+                tutorialPaso6Texto: 'Em "Configurações" personalize:',
+                tutorialNoVolverAMostrarBtn: "Não mostrar novamente",
+                tutorialEntendidoBtn: "Entendido",
+                mobileDashboard: "Painel",
+                mobileEstudiantes: "Estudantes",
+                mobilePorNivel: "Por Nível",
+                mobileEstadisticas: "Estatísticas",
+                mobileGestionRoles: "Gerenciar Funções",
+                mobileExportar: "Exportar",
+                mobileExportExcel: "Excel",
+                mobileExportPDF: "PDF",
+                mobileQR: "QR",
+                mobileGenerarQR: "Gerar QR",
+                mobileEscanearQR: "Escanear QR",
+                mobileConfiguracion: "Configurações",
+                mobileCerrarSesion: "Sair"
+            },
+            Français: {
+                headerLogo: "ComeID",
+                headerAcercaDe: "À propos",
+                headerAyuda: "Aide",
+                headerRoleAdmin: "Admin",
+                headerRoleProfesor: "Professeur",
+                headerRoleEstudiante: "Étudiant",
+                versionText: "Version: 1.6.0 | Développé par Bianka Fernanda Hernandez Araya",
+                sidebarLogo: "ComeID",
+                menuGeneralTitle: "Général",
+                menuDashboard: "Tableau de bord",
+                menuEstudiantes: "Étudiants",
+                menuEstudiantesPorNivel: "Par Niveau",
+                menuEstadisticas: "Statistiques",
+                menuQR: "QR",
+                menuGenerarQR: "Générer QR",
+                menuEscanearQR: "Scanner QR",
+                menuGestionRoles: "Gérer les Rôles",
+                menuSistemaTitle: "Système",
+                menuConfiguracion: "Configuration",
+                menuCerrarSesion: "Déconnexion",
+                menuExportar: "Exporter",
+                exportExcel: "Excel",
+                exportPDF: "PDF",
+                dashboardTitle: "Panneau d'administration",
+                estudiantesTitle: "Gestion des étudiants",
+                estadisticasTitle: "Statistiques de la cantine",
+                configuracionTitle: "Paramètres du système",
+                acercaDeTitle: "À propos de ComeID",
+                cardBecadosTitle: "Boursiers",
+                cardPaganTitle: "Payants",
+                cardTotalTitle: "Total des étudiants",
+                cardHoyComieronTitle: "A mangé aujourd'hui",
+                welcomeTitle: "Bienvenue sur le tableau de bord ComeID",
+                welcomeSubtitle: "Ici, vous pouvez gérer la cantine efficacement.",
+                resumenTitle: "Résumé de la cantine",
+                resumenBecados: "Boursiers:",
+                resumenPagan: "Payants:",
+                resumenTotal: "Total des étudiants:",
+                resumenHoy: "Présences aujourd'hui:",
+                accionesRapidasTitle: "Actions rapides",
+                btnAgregarEstudiante: "Ajouter un étudiant",
+                btnVerEstudiantes: "Voir les étudiants",
+                btnVerPorNivel: "Voir par niveau",
+                btnVerEstadisticas: "Voir les statistiques",
+                formTitle: "Ajouter un étudiant",
+                formNombreLabel: "Nom:",
+                formSeccionLabel: "Classe:",
+                formCedulaLabel: "Identifiant:",
+                formNivelLabel: "Niveau:",
+                formTipoLabel: "Type:",
+                formTipoBecado: "Boursier",
+                formTipoPaga: "Payant",
+                formCancelarBtn: "Annuler",
+                formGuardarBtn: "Enregistrer",
+                rolesFormTitle: "Gérer les Rôles des Utilisateurs",
+                rolesFormNombre: "Nom:",
+                rolesFormCorreo: "Email:",
+                rolesFormRol: "Rôle:",
+                rolesFormAdmin: "Admin",
+                rolesFormProfesor: "Professeur",
+                rolesFormEstudiante: "Étudiant",
+                rolesCancelarBtn: "Annuler",
+                rolesGuardarBtn: "Enregistrer les modifications",
+                rolesExito: "Rôles mis à jour avec succès",
+                rolesError: "Erreur lors de la mise à jour des rôles",
+                modalQRTitle: "Générer QR",
+                modalQRGenerarText: "Générer QR",
+                modalQRCerrarBtn: "Fermer",
+                scannerTitle: "Scanner le code QR",
+                scannerIniciarBtn: "Démarrer le scanner",
+                scannerDetenerBtn: "Arrêter",
+                scannerCerrarText: "Fermer",
+                configTitle: "Paramètres du système",
+                configInstitucionLabel: "Nom de l'institution",
+                configComedorLabel: "Nom de la cantine",
+                configIdiomaLabel: "Langue",
+                configTemaLabel: "Thème",
+                configTemaOscuro: "Sombre",
+                configTemaClaro: "Clair",
+                configAperturaLabel: "Heure d'ouverture",
+                configCierreLabel: "Heure de fermeture",
+                configPrecioLabel: "Prix pour les étudiants payants (₡)",
+                configGuardarBtn: "Enregistrer les modifications",
+                acercaDeDescripcion: "<strong>ComeID</strong> est un système de gestion de cantine institutionnelle développé pour faciliter le contrôle des étudiants, l'enregistrement des repas et la génération de rapports.",
+                acercaDeVersion: "<strong>Version:</strong> 1.6.0",
+                acercaDeDesarrollado: "<strong>Développé par:</strong> Bianka Fernanda Hernandez Araya.",
+                notificacionError: "Erreur",
+                notificacionExito: "Succès",
+                notificacionCamposVacios: "Remplissez tous les champs",
+                notificacionCedulaExistente: "Un étudiant avec cet identifiant existe déjà",
+                notificacionEstudianteGuardado: "Étudiant enregistré avec succès",
+                notificacionEstudianteActualizado: "Étudiant mis à jour avec succès",
+                notificacionEstudianteEliminado: "Étudiant supprimé avec succès",
+                notificacionConfiguracionGuardada: "Paramètres enregistrés avec succès",
+                notificacionSinPermiso: "Vous n'avez pas la permission d'effectuer cette action",
+                notificacionEstudianteEncontrado: "Étudiant trouvé:",
+                notificacionEstudianteNoEncontrado: "Aucun étudiant trouvé avec le code:",
+                notificacionAsistenciaRegistrada: "Présence enregistrée pour:",
+                notificacionCamaraNoSoportada: "Le navigateur ne prend pas en charge l'accès à la caméra.",
+                notificacionErrorCamara: "Erreur lors de l'accès à la caméra: ",
+                notificacionPermisoDenegado: "Accès à la caméra refusé. Veuillez autoriser l'accès depuis la barre d'adresse du navigateur et réessayez.",
+                notificacionCamaraNoEncontrada: "Aucune caméra trouvée sur cet appareil.",
+                notificacionCedulaVacia: "Entrez un identifiant",
+                notificacionCamposObligatorios: "Remplissez tous les champs",
+                estadisticasResumenTitle: "Résumé",
+                estadisticasPorcentajeTitle: "Pourcentage",
+                estadisticasBecados: "Boursiers",
+                estadisticasPagan: "Payants",
+                estadisticasTotal: "Total",
+                estadisticasAsistenciasHoy: "Présences aujourd'hui",
+                estadisticasGraficoTitle: "Graphique des étudiants",
+                tablaNombre: "Nom",
+                tablaSeccion: "Classe",
+                tablaNivel: "Niveau",
+                tablaTipo: "Type",
+                tablaQR: "Identifiant",
+                tablaAcciones: "Actions",
+                tablaSinResultados: "Aucun résultat trouvé",
+                btnEditar: "Modifier",
+                btnEliminar: "Supprimer",
+                btnBuscar: "Rechercher une fonction...",
+                btnAgregar: "Ajouter un étudiant",
+                tutorialTitle: "Bienvenue sur ComeID",
+                tutorialPaso1Titulo: "Bienvenue sur ComeID",
+                tutorialPaso1Texto: "Ce système vous aidera à gérer la cantine de votre institution de manière efficace et automatisée. Voici comment commencer.",
+                tutorialPaso2Titulo: "Tableau de bord - Panneau de contrôle",
+                tutorialPaso2Texto: "Ici, vous verrez un résumé de:",
+                tutorialPaso3Titulo: "Gérez les étudiants",
+                tutorialPaso3Texto: 'Dans le menu "Étudiants", vous pourrez:',
+                tutorialPasoRolesTitulo: "Gérez les Rôles des Utilisateurs",
+                tutorialPasoRolesTexto: 'Utilisez le menu "Gérer les Rôles" pour attribuer ou modifier les rôles des utilisateurs (Admin, Professeur, Étudiant).',
+                tutorialPasoNivelTitulo: "Organisez par Niveau",
+                tutorialPasoNivelTexto: 'Utilisez le menu "Par Niveau" pour voir les étudiants regroupés par niveau (7ème à 12ème).',
+                tutorialPaso4Titulo: "Générez et scannez des codes QR",
+                tutorialPaso4Texto: 'Utilisez le menu "QR" pour:',
+                tutorialPaso5Titulo: "Exportez des données",
+                tutorialPaso5Texto: 'Depuis le menu "Exporter", vous pouvez télécharger la liste des étudiants au format:',
+                tutorialPaso6Titulo: "Configurez le système",
+                tutorialPaso6Texto: 'Dans "Configuration", personnalisez:',
+                tutorialNoVolverAMostrarBtn: "Ne plus afficher",
+                tutorialEntendidoBtn: "Compris",
+                mobileDashboard: "Tableau de bord",
+                mobileEstudiantes: "Étudiants",
+                mobilePorNivel: "Par Niveau",
+                mobileEstadisticas: "Statistiques",
+                mobileGestionRoles: "Gérer les Rôles",
+                mobileExportar: "Exporter",
+                mobileExportExcel: "Excel",
+                mobileExportPDF: "PDF",
+                mobileQR: "QR",
+                mobileGenerarQR: "Générer QR",
+                mobileEscanearQR: "Scanner QR",
+                mobileConfiguracion: "Configuration",
+                mobileCerrarSesion: "Déconnexion"
+            },
+            Deutsch: {
+                headerLogo: "ComeID",
+                headerAcercaDe: "Über",
+                headerAyuda: "Hilfe",
+                headerRoleAdmin: "Admin",
+                headerRoleProfesor: "Lehrer",
+                headerRoleEstudiante: "Schüler",
+                versionText: "Version: 1.6.0 | Entwickelt von Bianka Fernanda Hernandez Araya",
+                sidebarLogo: "ComeID",
+                menuGeneralTitle: "Allgemein",
+                menuDashboard: "Dashboard",
+                menuEstudiantes: "Schüler",
+                menuEstudiantesPorNivel: "Nach Stufe",
+                menuEstadisticas: "Statistiken",
+                menuQR: "QR",
+                menuGenerarQR: "QR generieren",
+                menuEscanearQR: "QR scannen",
+                menuGestionRoles: "Rollen verwalten",
+                menuSistemaTitle: "System",
+                menuConfiguracion: "Einstellungen",
+                menuCerrarSesion: "Abmelden",
+                menuExportar: "Exportieren",
+                exportExcel: "Excel",
+                exportPDF: "PDF",
+                dashboardTitle: "Verwaltungspanel",
+                estudiantesTitle: "Schülerverwaltung",
+                estadisticasTitle: "Mensenstatistiken",
+                configuracionTitle: "Systemeinstellungen",
+                acercaDeTitle: "Über ComeID",
+                cardBecadosTitle: "Stipendiaten",
+                cardPaganTitle: "Zahlend",
+                cardTotalTitle: "Gesamtzahl der Schüler",
+                cardHoyComieronTitle: "Heute gegessen",
+                welcomeTitle: "Willkommen beim ComeID-Dashboard",
+                welcomeSubtitle: "Hier können Sie die Mensa effizient verwalten.",
+                resumenTitle: "Mensenübersicht",
+                resumenBecados: "Stipendiaten:",
+                resumenPagan: "Zahlend:",
+                resumenTotal: "Gesamtzahl der Schüler:",
+                resumenHoy: "Anwesenheit heute:",
+                accionesRapidasTitle: "Schnellaktionen",
+                btnAgregarEstudiante: "Schüler hinzufügen",
+                btnVerEstudiantes: "Schüler anzeigen",
+                btnVerPorNivel: "Nach Stufe anzeigen",
+                btnVerEstadisticas: "Statistiken anzeigen",
+                formTitle: "Schüler hinzufügen",
+                formNombreLabel: "Name:",
+                formSeccionLabel: "Klasse:",
+                formCedulaLabel: "Ausweis:",
+                formNivelLabel: "Stufe:",
+                formTipoLabel: "Typ:",
+                formTipoBecado: "Stipendiat",
+                formTipoPaga: "Zahlend",
+                formCancelarBtn: "Abbrechen",
+                formGuardarBtn: "Speichern",
+                rolesFormTitle: "Benutzerrollen verwalten",
+                rolesFormNombre: "Name:",
+                rolesFormCorreo: "E-Mail:",
+                rolesFormRol: "Rolle:",
+                rolesFormAdmin: "Admin",
+                rolesFormProfesor: "Lehrer",
+                rolesFormEstudiante: "Schüler",
+                rolesCancelarBtn: "Abbrechen",
+                rolesGuardarBtn: "Änderungen speichern",
+                rolesExito: "Rollen erfolgreich aktualisiert",
+                rolesError: "Fehler beim Aktualisieren der Rollen",
+                modalQRTitle: "QR generieren",
+                modalQRGenerarText: "QR generieren",
+                modalQRCerrarBtn: "Schließen",
+                scannerTitle: "QR-Code scannen",
+                scannerIniciarBtn: "Scanner starten",
+                scannerDetenerBtn: "Stoppen",
+                scannerCerrarText: "Schließen",
+                configTitle: "Systemeinstellungen",
+                configInstitucionLabel: "Name der Institution",
+                configComedorLabel: "Name der Mensa",
+                configIdiomaLabel: "Sprache",
+                configTemaLabel: "Design",
+                configTemaOscuro: "Dunkel",
+                configTemaClaro: "Hell",
+                configAperturaLabel: "Öffnungszeit",
+                configCierreLabel: "Schließzeit",
+                configPrecioLabel: "Preis für zahlende Schüler (₡)",
+                configGuardarBtn: "Änderungen speichern",
+                acercaDeDescripcion: "<strong>ComeID</strong> ist ein Mensenverwaltungssystem, das entwickelt wurde, um die Schülerkontrolle, Mahlzeitenregistrierung und Berichterstellung zu erleichtern.",
+                acercaDeVersion: "<strong>Version:</strong> 1.6.0",
+                acercaDeDesarrollado: "<strong>Entwickelt von:</strong> Bianka Fernanda Hernandez Araya.",
+                notificacionError: "Fehler",
+                notificacionExito: "Erfolg",
+                notificacionCamposVacios: "Füllen Sie alle Felder aus",
+                notificacionCedulaExistente: "Ein Schüler mit dieser Ausweisnummer existiert bereits",
+                notificacionEstudianteGuardado: "Schüler erfolgreich gespeichert",
+                notificacionEstudianteActualizado: "Schüler erfolgreich aktualisiert",
+                notificacionEstudianteEliminado: "Schüler erfolgreich gelöscht",
+                notificacionConfiguracionGuardada: "Einstellungen erfolgreich gespeichert",
+                notificacionSinPermiso: "Sie haben keine Berechtigung, diese Aktion auszuführen",
+                notificacionEstudianteEncontrado: "Schüler gefunden:",
+                notificacionEstudianteNoEncontrado: "Kein Schüler mit dem Code gefunden:",
+                notificacionAsistenciaRegistrada: "Anwesenheit registriert für:",
+                notificacionCamaraNoSoportada: "Der Browser unterstützt keinen Kamerazugriff.",
+                notificacionErrorCamara: "Fehler beim Kamerazugriff: ",
+                notificacionPermisoDenegado: "Kamerazugriff verweigert. Bitte erlauben Sie den Zugriff über die Adressleiste des Browsers und versuchen Sie es erneut.",
+                notificacionCamaraNoEncontrada: "Keine Kamera auf diesem Gerät gefunden.",
+                notificacionCedulaVacia: "Bitte geben Sie eine Ausweisnummer ein",
+                notificacionCamposObligatorios: "Füllen Sie alle Felder aus",
+                estadisticasResumenTitle: "Zusammenfassung",
+                estadisticasPorcentajeTitle: "Prozentsatz",
+                estadisticasBecados: "Stipendiaten",
+                estadisticasPagan: "Zahlend",
+                estadisticasTotal: "Gesamt",
+                estadisticasAsistenciasHoy: "Anwesenheit heute",
+                estadisticasGraficoTitle: "Schülerdiagramm",
+                tablaNombre: "Name",
+                tablaSeccion: "Klasse",
+                tablaNivel: "Stufe",
+                tablaTipo: "Typ",
+                tablaQR: "Ausweis",
+                tablaAcciones: "Aktionen",
+                tablaSinResultados: "Keine Ergebnisse gefunden",
+                btnEditar: "Bearbeiten",
+                btnEliminar: "Löschen",
+                btnBuscar: "Funktion suchen...",
+                btnAgregar: "Schüler hinzufügen",
+                tutorialTitle: "Willkommen bei ComeID",
+                tutorialPaso1Titulo: "Willkommen bei ComeID",
+                tutorialPaso1Texto: "Dieses System hilft Ihnen, die Mensa Ihrer Institution effizient und automatisiert zu verwalten. Hier erklären wir Ihnen, wie Sie beginnen können.",
+                tutorialPaso2Titulo: "Dashboard - Steuerungspanel",
+                tutorialPaso2Texto: "Hier sehen Sie eine Zusammenfassung von:",
+                tutorialPaso3Titulo: "Schüler verwalten",
+                tutorialPaso3Texto: 'Im Menü "Schüler" können Sie:',
+                tutorialPasoRolesTitulo: "Verwalten Sie Benutzerrollen",
+                tutorialPasoRolesTexto: 'Verwenden Sie das Menü "Rollen verwalten", um Benutzern Rollen zuzuweisen oder zu ändern (Admin, Lehrer, Schüler).',
+                tutorialPasoNivelTitulo: "Organisieren Sie nach Stufe",
+                tutorialPasoNivelTexto: 'Verwenden Sie das Menü "Nach Stufe", um Schüler nach ihrer Stufe (7. bis 12. Klasse) gruppiert anzuzeigen.',
+                tutorialPaso4Titulo: "QR-Codes generieren und scannen",
+                tutorialPaso4Texto: 'Verwenden Sie das Menü "QR", um:',
+                tutorialPaso5Titulo: "Daten exportieren",
+                tutorialPaso5Texto: 'Über das Menü "Exportieren" können Sie die Schülerliste in folgenden Formaten herunterladen:',
+                tutorialPaso6Titulo: "System konfigurieren",
+                tutorialPaso6Texto: 'In "Einstellungen" können Sie anpassen:',
+                tutorialNoVolverAMostrarBtn: "Nicht mehr anzeigen",
+                tutorialEntendidoBtn: "Verstanden",
+                mobileDashboard: "Dashboard",
+                mobileEstudiantes: "Schüler",
+                mobilePorNivel: "Nach Stufe",
+                mobileEstadisticas: "Statistiken",
+                mobileGestionRoles: "Rollen verwalten",
+                mobileExportar: "Exportieren",
+                mobileExportExcel: "Excel",
+                mobileExportPDF: "PDF",
+                mobileQR: "QR",
+                mobileGenerarQR: "QR generieren",
+                mobileEscanearQR: "QR scannen",
+                mobileConfiguracion: "Einstellungen",
+                mobileCerrarSesion: "Abmelden"
+            }
+        };
+
+        // =============================================
+        // FUNCIONES GLOBALES (ACCESIBLES DESDE HTML)
+        // =============================================
+
+        // Función para mostrar loading
+        function mostrarLoading() {
+            document.getElementById("loading").style.display = "flex";
+        }
+
+        // Función para ocultar loading
+        function ocultarLoading() {
+            document.getElementById("loading").style.display = "none";
+        }
+
+        // Función para mostrar notificación
+        function mostrarNotificacion(mensaje, tipo = "success") {
+            const notification = document.getElementById("notification");
+            notification.textContent = mensaje;
+            notification.style.display = "block";
+            notification.style.background = tipo === "success" ? "#28a745" : "#dc3545";
+            setTimeout(() => {
+                notification.style.display = "none";
+            }, 5000);
+        }
+
+        // Función para cargar estudiantes desde Firestore
+        function cargarEstudiantes() {
+            db.collection("estudiantes").get().then((querySnapshot) => {
+                estudiantes = [];
+                querySnapshot.forEach((doc) => {
+                    estudiantes.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+                if (document.getElementById("contenido").innerHTML.includes("Panel Administrativo")) {
+                    mostrarDashboard();
+                }
+            }).catch(error => {
+                console.error("Error al cargar estudiantes: ", error);
+            });
+        }
+
+        // Función para cargar usuarios desde Firestore
+        function cargarUsuarios() {
+            db.collection("usuarios").get().then((querySnapshot) => {
+                usuarios = [];
+                querySnapshot.forEach((doc) => {
+                    usuarios.push({
+                        uid: doc.id,
+                        ...doc.data()
+                    });
+                });
+                mostrarListaRoles();
+            }).catch(error => {
+                console.error("Error al cargar usuarios: ", error);
+                mostrarNotificacion("Error al cargar usuarios: " + error.message, "error");
+            });
+        }
+
+        // Función para mostrar la lista de usuarios y roles
+        function mostrarListaRoles() {
+            const trad = traducciones[configuracion.idioma];
+            const rolesListDiv = document.getElementById("rolesList");
+
+            if (usuarios.length === 0) {
+                rolesListDiv.innerHTML = `<p style="color: var(--text-secondary); text-align: center;">${trad.tablaSinResultados}</p>`;
+                return;
+            }
+
+            let html = "";
+            usuarios.forEach(usuario => {
+                const rolActual = usuario.rol || "estudiante";
+                html += `
+                    <div class="role-item">
+                        <div class="role-info">
+                            <p><strong>${trad.rolesFormNombre}</strong> ${usuario.nombre || usuario.correo || "Sin nombre"}</p>
+                            <p><strong>${trad.rolesFormCorreo}</strong> ${usuario.correo || "Sin correo"}</p>
+                        </div>
+                        <select class="role-select" data-uid="${usuario.uid}" onchange="actualizarRolSeleccionado(this)">
+                            <option value="admin" ${rolActual.toLowerCase() === "admin" ? "selected" : ""}>${trad.rolesFormAdmin}</option>
+                            <option value="profesor" ${rolActual.toLowerCase() === "profesor" ? "selected" : ""}>${trad.rolesFormProfesor}</option>
+                            <option value="estudiante" ${rolActual.toLowerCase() === "estudiante" ? "selected" : ""}>${trad.rolesFormEstudiante}</option>
+                        </select>
+                    </div>
+                `;
+            });
+
+            rolesListDiv.innerHTML = html;
+        }
+
+        // Función para actualizar el rol seleccionado en el objeto rolesModificados
+        function actualizarRolSeleccionado(selectElement) {
+            const uid = selectElement.getAttribute("data-uid");
+            const nuevoRol = selectElement.value;
+            rolesModificados[uid] = nuevoRol;
+        }
+
+        // Función para mostrar el formulario de gestión de roles
+        function mostrarGestionRoles() {
+            const trad = traducciones[configuracion.idioma];
+            const puedeGestionarRoles = usuarioActual && usuarioActual.rol && usuarioActual.rol.toLowerCase() === "admin";
+
+            if (!puedeGestionarRoles) {
+                mostrarNotificacion(trad.notificacionSinPermiso, "error");
+                return;
+            }
+
+            document.getElementById("rolesFormTitle").textContent = trad.rolesFormTitle;
+            document.getElementById("rolesCancelarBtn").textContent = trad.rolesCancelarBtn;
+            document.getElementById("rolesGuardarBtn").textContent = trad.rolesGuardarBtn;
+
+            rolesModificados = {};
+            cargarUsuarios();
+            document.getElementById("rolesForm").style.display = "flex";
+        }
+
+        // Función para cerrar el formulario de roles
+        function cerrarRolesForm() {
+            document.getElementById("rolesForm").style.display = "none";
+        }
+
+        // Función para guardar los roles modificados
+        function guardarRoles() {
+            const trad = traducciones[configuracion.idioma];
+            const uid = Object.keys(rolesModificados);
+
+            if (uid.length === 0) {
+                mostrarNotificacion("No se han realizado cambios", "error");
+                return;
+            }
+
+            mostrarLoading();
+            let promesas = [];
+
+            uid.forEach(uid => {
+                const nuevoRol = rolesModificados[uid];
+                promesas.push(
+                    db.collection("usuarios").doc(uid).update({
+                        rol: nuevoRol
+                    })
+                );
+            });
+
+            Promise.all(promesas)
+                .then(() => {
+                    ocultarLoading();
+                    mostrarNotificacion(trad.rolesExito);
+                    cerrarRolesForm();
+                    // Recargar usuarios para actualizar la lista
+                    cargarUsuarios();
+                    // Si el usuario actual cambió su propio rol, actualizar la sesión
+                    if (rolesModificados[usuarioActual.uid]) {
+                        usuarioActual.rol = rolesModificados[usuarioActual.uid];
+                        actualizarRolUsuario();
+                    }
+                })
+                .catch(error => {
+                    ocultarLoading();
+                    mostrarNotificacion(trad.rolesError + ": " + error.message, "error");
+                    console.error("Error al guardar roles: ", error);
+                });
+        }
+
+        // Función para activar botón del menú
+        function activarBoton(index) {
+            document.querySelectorAll(".menu button, .dropdown-btn")
+                .forEach(btn => btn.classList.remove("active"));
+            const boton = document.querySelector(`.menu button:nth-child(${index})`);
+            if (boton) {
+                boton.classList.add("active");
+            }
+        }
+
+        // Función para mostrar el dashboard
+        function mostrarDashboard() {
+            const trad = traducciones[configuracion.idioma];
+            const becados = estudiantes.filter(e => e.tipo === "Becado").length;
+            const pagan = estudiantes.filter(e => e.tipo === "Paga").length;
+            const totalEstudiantes = estudiantes.length;
+
+            // Calcular ganancias del día
+            const hoy = new Date().toISOString().slice(0, 10);
+            let estudiantesQueComieronHoy = 0;
+            let gananciaBruta = 0;
+
+            // Contar asistencias de hoy
+            db.collection("asistencias")
+                .where("fecha", "==", hoy)
+                .get()
+                .then(querySnapshot => {
+                    estudiantesQueComieronHoy = querySnapshot.size;
+                    // Calcular ganancia bruta (estudiantes que pagan * precio)
+                    const estudiantesPaganQueComieron = querySnapshot.docs.filter(doc => {
+                        const asistencia = doc.data();
+                        const estudiante = estudiantes.find(e => e.cedula === asistencia.cedula);
+                        return estudiante && estudiante.tipo === "Paga";
+                    }).length;
+                    gananciaBruta = estudiantesPaganQueComieron * configuracion.precio;
+
+                    // Mostrar el dashboard SIN el resumen del comedor
+                    document.getElementById("contenido").innerHTML = `
+                <h1 class="title">${trad.dashboardTitle}</h1>
+                <div class="cards">
+                    <div class="card">
+                        <h3>${trad.cardBecadosTitle}</h3>
+                        <span id="becados">${becados}</span>
+                    </div>
+                    <div class="card">
+                        <h3>${trad.cardPaganTitle}</h3>
+                        <span id="pagados">${pagan}</span>
+                    </div>
+                    <div class="card">
+                        <h3>${trad.cardTotalTitle}</h3>
+                        <span id="total">${totalEstudiantes}</span>
+                    </div>
+                    <div class="card">
+                        <h3>${trad.cardHoyComieronTitle}</h3>
+                        <span id="comedor">${estudiantesQueComieronHoy}</span>
+                    </div>
+                </div>
+
+                <!-- Sección de Ganancias del Día -->
+                <div class="panel" style="margin-top: 20px;">
+                    <h2 style="color: var(--accent-color); margin-bottom: 15px;">Ganancias del Día</h2>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;">
+                            <p style="color: var(--text-secondary); margin-bottom: 5px;">Total Bruto:</p>
+                            <p style="color: var(--text-primary); font-size: 24px; font-weight: bold;">₡${gananciaBruta.toLocaleString()}</p>
+                        </div>
+                        <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;">
+                            <p style="color: var(--text-secondary); margin-bottom: 5px;">Descuentos:</p>
+                            <p style="color: var(--text-primary); font-size: 24px; font-weight: bold;">₡0</p>
+                        </div>
+                        <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;">
+                            <p style="color: var(--text-secondary); margin-bottom: 5px;">Total Neto:</p>
+                            <p style="color: var(--text-primary); font-size: 24px; font-weight: bold;">₡${gananciaBruta.toLocaleString()}</p>
+                        </div>
+                        <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;">
+                            <p style="color: var(--text-secondary); margin-bottom: 5px;">Estudiantes que Pagan:</p>
+                            <p style="color: var(--text-primary); font-size: 24px; font-weight: bold;">${estudiantesPaganQueComieron}</p>
+                        </div>
+                    </div>
+                    <!-- Botón para limpiar asistencias del día -->
+                    <div style="margin-top: 20px; text-align: center;">
+                        <button onclick="limpiarAsistenciasDelDia()" style="padding: 12px 25px; border: none; border-radius: 10px; background: var(--danger-color); color: white; font-weight: bold; cursor: pointer;">
+                            <i class="fas fa-trash-alt"></i> Limpiar Asistencias del Día
+                        </button>
+                    </div>
+                </div>
+            `;
+                });
+        }
+
+        // Función para mostrar estudiantes
+        function mostrarEstudiantes() {
+            const trad = traducciones[configuracion.idioma];
+            let filas = "";
+            estudiantes.forEach((estudiante, index) => {
+                        const tipoTraducido = estudiante.tipo === "Becado" ? trad.formTipoBecado : trad.formTipoPaga;
+                        const nivelTraducido = estudiante.nivel || "N/A";
+                        const puedeEliminar = usuarioActual && usuarioActual.rol && usuarioActual.rol.toLowerCase() === "admin";
+                        filas += `
+                    <tr>
+                        <td>${estudiante.nombre}</td>
+                        <td>${estudiante.seccion}</td>
+                        <td>${nivelTraducido}</td>
+                        <td>${tipoTraducido}</td>
+                        <td>${estudiante.cedula}</td>
+                        <td>
+                            <button class="table-btn edit-btn" onclick="editarEstudiante(${index})" title="${trad.btnEditar}">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            ${puedeEliminar ? `
+                                <button class="table-btn delete-btn" onclick="eliminarEstudiante('${estudiante.id || index}')" title="${trad.btnEliminar}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById("contenido").innerHTML = `
+                <h1 class="title">${trad.estudiantesTitle}</h1>
+                <div class="student-header">
+                    <input type="text" placeholder="${trad.btnBuscar}" class="search-box" oninput="filtrarEstudiantes(this.value)">
+                    <button class="add-btn" onclick="abrirFormularioEstudiante()">
+                        <i class="fas fa-user-plus"></i>
+                        ${trad.btnAgregar}
+                    </button>
+                </div>
+                <div class="student-container">
+                    <table class="student-table">
+                        <thead>
+                            <tr>
+                                <th>${trad.tablaNombre}</th>
+                                <th>${trad.tablaSeccion}</th>
+                                <th>${trad.tablaNivel}</th>
+                                <th>${trad.tablaTipo}</th>
+                                <th>${trad.tablaQR}</th>
+                                <th>${trad.tablaAcciones}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyEstudiantes">
+                            ${filas}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // Función para mostrar estudiantes por nivel
+        function mostrarEstudiantesPorNivel() {
+            const trad = traducciones[configuracion.idioma];
+            const niveles = ["7mo", "8vo", "9no", "10mo", "11mo", "12mo"];
+            let contenidoHTML = `
+                <h1 class="title">${trad.estudiantesTitle}</h1>
+                <div class="student-header">
+                    <input type="text" placeholder="${trad.btnBuscar}" class="search-box" oninput="filtrarEstudiantesPorNivel(this.value)">
+                    <button class="add-btn" onclick="abrirFormularioEstudiante()">
+                        <i class="fas fa-user-plus"></i>
+                        ${trad.btnAgregar}
+                    </button>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; margin-top: 15px;">
+            `;
+
+            niveles.forEach(nivel => {
+                const estudiantesNivel = estudiantes.filter(e => e.nivel === nivel);
+                const colorFondo = getColorPorNivel(nivel);
+                contenidoHTML += `
+                    <div style="background: ${colorFondo}; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px;">
+                        <h3 style="color: var(--text-primary); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                            <span>${nivel}</span>
+                            <span style="background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px;">${estudiantesNivel.length} ${trad.estudiantesTitle}</span>
+                        </h3>
+                        <div style="max-height: 180px; overflow-y: auto;">
+                `;
+
+                if (estudiantesNivel.length > 0) {
+                    estudiantesNivel.forEach(estudiante => {
+                        const tipoTraducido = estudiante.tipo === "Becado" ? trad.formTipoBecado : trad.formTipoPaga;
+                        contenidoHTML += `
+                            <div style="background: var(--bg-tertiary); padding: 6px; margin-bottom: 6px; border-radius: 6px; font-size: 13px; cursor: pointer;"
+                                 onclick="editarEstudiante(${estudiantes.indexOf(estudiante)})">
+                                <strong>${estudiante.nombre}</strong><br>
+                                <span style="color: var(--text-secondary); font-size: 11px;">${estudiante.seccion} | ${tipoTraducido}</span>
+                            </div>
+                        `;
+                    });
+                } else {
+                    contenidoHTML += `<p style="color: var(--text-secondary); font-size: 13px; text-align: center;">${trad.tablaSinResultados}</p>`;
+                }
+
+                contenidoHTML += `
+                        </div>
+                    </div>
+                `;
+            });
+
+            contenidoHTML += `</div>`;
+            document.getElementById("contenido").innerHTML = contenidoHTML;
+        }
+
+        // Función para asignar un color a cada nivel
+        function getColorPorNivel(nivel) {
+            const colores = {
+                "7mo": "rgba(54, 162, 235, 0.2)",
+                "8vo": "rgba(75, 192, 192, 0.2)",
+                "9no": "rgba(255, 206, 86, 0.2)",
+                "10mo": "rgba(153, 102, 255, 0.2)",
+                "11mo": "rgba(255, 159, 64, 0.2)",
+                "12mo": "rgba(199, 199, 199, 0.2)"
+            };
+            return colores[nivel] || "var(--bg-tertiary)";
+        }
+
+        // Función para filtrar estudiantes por nivel
+        function filtrarEstudiantesPorNivel(textoBusqueda) {
+            const busqueda = textoBusqueda.toLowerCase();
+            const tarjetasNivel = document.querySelectorAll('.student-header + div > div');
+
+            tarjetasNivel.forEach(tarjeta => {
+                const nivel = tarjeta.querySelector('h3 span').textContent.toLowerCase();
+                const estudiantesEnTarjeta = tarjeta.querySelectorAll('div[style*="background: var(--bg-tertiary)"]');
+
+                let coincide = nivel.includes(busqueda);
+
+                estudiantesEnTarjeta.forEach(estudianteDiv => {
+                    const textoEstudiante = estudianteDiv.textContent.toLowerCase();
+                    if (textoEstudiante.includes(busqueda)) {
+                        coincide = true;
+                    }
+                });
+
+                tarjeta.style.display = coincide ? "block" : "none";
+            });
+        }
+
+        // Función para filtrar estudiantes
+        function filtrarEstudiantes(textoBusqueda) {
+            const trad = traducciones[configuracion.idioma];
+            const busqueda = textoBusqueda.toLowerCase();
+            const tbody = document.getElementById("tbodyEstudiantes");
+
+            const estudiantesFiltrados = estudiantes.filter(estudiante => {
+                const tipoTraducido = estudiante.tipo === "Becado" ? trad.formTipoBecado : trad.formTipoPaga;
+                return (
+                    estudiante.nombre.toLowerCase().includes(busqueda) ||
+                    estudiante.seccion.toLowerCase().includes(busqueda) ||
+                    tipoTraducido.toLowerCase().includes(busqueda) ||
+                    (estudiante.nivel || "").toLowerCase().includes(busqueda) ||
+                    (estudiante.cedula).toString().toLowerCase().includes(busqueda)
+                );
+            });
+
+            let filas = "";
+            if (estudiantesFiltrados.length === 0) {
+                filas = `<tr><td colspan="6" class="no-results">${trad.tablaSinResultados}</td></tr>`;
+            } else {
+                estudiantesFiltrados.forEach((estudiante) => {
+                    const index = estudiantes.indexOf(estudiante);
+                    const tipoTraducido = estudiante.tipo === "Becado" ? trad.formTipoBecado : trad.formTipoPaga;
+                    const nivelTraducido = estudiante.nivel || "N/A";
+                    const puedeEliminar = usuarioActual && usuarioActual.rol && usuarioActual.rol.toLowerCase() === "admin";
+                    filas += `
+                        <tr>
+                            <td>${estudiante.nombre}</td>
+                            <td>${estudiante.seccion}</td>
+                            <td>${nivelTraducido}</td>
+                            <td>${tipoTraducido}</td>
+                            <td>${estudiante.cedula}</td>
+                            <td>
+                                <button class="table-btn edit-btn" onclick="editarEstudiante(${index})" title="${trad.btnEditar}">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                                ${puedeEliminar ? `
+                                    <button class="table-btn delete-btn" onclick="eliminarEstudiante('${estudiante.id || index}')" title="${trad.btnEliminar}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+            tbody.innerHTML = filas;
+        }
+
+        // Función para abrir el formulario de estudiante
+        function abrirFormularioEstudiante() {
+            const trad = traducciones[configuracion.idioma];
+            indiceEditar = -1;
+            document.getElementById("formTitle").textContent = trad.formTitle;
+            document.getElementById("nombre").value = "";
+            document.getElementById("seccion").value = "";
+            document.getElementById("tipo").value = "Becado";
+            document.getElementById("nivel").value = "7mo";
+            document.getElementById("formEstudiante").style.display = "flex";
+            document.getElementById("cedula").value = "";
+        }
+
+        // Función para cerrar el formulario
+        function cerrarFormulario() {
+            document.getElementById("formEstudiante").style.display = "none";
+        }
+
+        // Función para guardar estudiante
+        function guardarEstudiante() {
+            const trad = traducciones[configuracion.idioma];
+            const nombre = document.getElementById("nombre").value.trim();
+            const seccion = document.getElementById("seccion").value.trim();
+            const cedula = document.getElementById("cedula").value.trim();
+            const tipo = document.getElementById("tipo").value;
+            const nivel = document.getElementById("nivel").value;
+
+            if (!nombre || !seccion || !cedula || !nivel) {
+                mostrarNotificacion(trad.notificacionCamposObligatorios, "error");
+                return;
+            }
+
+            const existeCedula = estudiantes.some(
+                (e, i) => (e.cedula === cedula) && i !== indiceEditar
+            );
+
+            if (existeCedula) {
+                mostrarNotificacion(trad.notificacionCedulaExistente, "error");
+                return;
+            }
+
+            mostrarLoading();
+
+            const contenidoQR = `Nombre: ${nombre}\nCédula: ${cedula}\nSección: ${seccion}\nNivel: ${nivel}\nTipo: ${tipo}`;
+
+            if (indiceEditar === -1) {
+                db.collection("estudiantes").add({
+                    nombre,
+                    seccion,
+                    cedula,
+                    tipo,
+                    nivel,
+                    qr: contenidoQR,
+                    fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
+                }).then(() => {
+                    ocultarLoading();
+                    mostrarNotificacion(trad.notificacionEstudianteGuardado);
+                    cerrarFormulario();
+                    cargarEstudiantes();
+                }).catch(error => {
+                    ocultarLoading();
+                    mostrarNotificacion(trad.notificacionError + ": " + error.message, "error");
+                    console.error("Error al guardar: ", error);
+                });
+            } else {
+                const estudiante = estudiantes[indiceEditar];
+                db.collection("estudiantes").doc(estudiante.id).update({
+                    nombre,
+                    seccion,
+                    cedula,
+                    tipo,
+                    nivel,
+                    qr: contenidoQR
+                }).then(() => {
+                    ocultarLoading();
+                    mostrarNotificacion(trad.notificacionEstudianteActualizado);
+                    cerrarFormulario();
+                    cargarEstudiantes();
+                }).catch(error => {
+                    ocultarLoading();
+                    mostrarNotificacion(trad.notificacionError + ": " + error.message, "error");
+                    console.error("Error al actualizar: ", error);
+                });
+            }
+        }
+
+        // Función para editar estudiante
+        function editarEstudiante(index) {
+            const trad = traducciones[configuracion.idioma];
+            const puedeEditar = usuarioActual && usuarioActual.rol && (usuarioActual.rol.toLowerCase() === "admin" || usuarioActual.rol.toLowerCase() === "profesor");
+            if (!puedeEditar) {
+                mostrarNotificacion(trad.notificacionSinPermiso, "error");
+                return;
+            }
+            indiceEditar = index;
+            const estudiante = estudiantes[index];
+            document.getElementById("formTitle").textContent = trad.formTitle.replace("Agregar", "Editar");
+            document.getElementById("nombre").value = estudiante.nombre;
+            document.getElementById("seccion").value = estudiante.seccion;
+            document.getElementById("tipo").value = estudiante.tipo;
+            document.getElementById("nivel").value = estudiante.nivel || "7mo";
+            document.getElementById("formEstudiante").style.display = "flex";
+            document.getElementById("cedula").value = estudiante.cedula || estudiante.qr || "";
+        }
+
+        // Función para eliminar estudiante
+        function eliminarEstudiante(id) {
+            const trad = traducciones[configuracion.idioma];
+            const puedeEliminar = usuarioActual && usuarioActual.rol && usuarioActual.rol.toLowerCase() === "admin";
+            if (!puedeEliminar) {
+                mostrarNotificacion(trad.notificacionSinPermiso, "error");
+                return;
+            }
+            if (confirm(trad.btnEliminar + "?")) {
+                mostrarLoading();
+                if (typeof id === 'string') {
+                    db.collection("estudiantes").doc(id).delete().then(() => {
+                        ocultarLoading();
+                        mostrarNotificacion(trad.notificacionEstudianteEliminado);
+                        cargarEstudiantes();
+                    }).catch(error => {
+                        ocultarLoading();
+                        mostrarNotificacion(trad.notificacionError + ": " + error.message, "error");
+                        console.error("Error al eliminar: ", error);
+                    });
+                } else {
+                    estudiantes.splice(id, 1);
+                    ocultarLoading();
+                    mostrarNotificacion(trad.notificacionEstudianteEliminado);
+                    mostrarEstudiantes();
+                }
+            }
+        }
+
+        // Función para mostrar estadísticas
+        function mostrarEstadisticas() {
+            const trad = traducciones[configuracion.idioma];
+            const becados = estudiantes.filter(e => e.tipo === "Becado").length;
+            const pagan = estudiantes.filter(e => e.tipo === "Paga").length;
+            const total = estudiantes.length;
+            const hoyComieron = Math.floor(Math.random() * (total + 1));
+
+            document.getElementById("contenido").innerHTML = `
+                <h1 class="title">${trad.estadisticasTitle}</h1>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 15px;">
+                    <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;">
+                        <h3 style="color: var(--text-secondary); margin-bottom: 10px;">${trad.estadisticasResumenTitle}</h3>
+                        <p style="color: var(--text-primary); margin-bottom: 8px;"><strong>${trad.estadisticasBecados}:</strong> ${becados}</p>
+                        <p style="color: var(--text-primary); margin-bottom: 8px;"><strong>${trad.estadisticasPagan}:</strong> ${pagan}</p>
+                        <p style="color: var(--text-primary); margin-bottom: 8px;"><strong>${trad.estadisticasTotal}:</strong> ${total}</p>
+                        <p style="color: var(--text-primary);"><strong>${trad.estadisticasAsistenciasHoy}:</strong> ${hoyComieron}</p>
+                    </div>
+                    <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;">
+                        <h3 style="color: var(--text-secondary); margin-bottom: 10px;">${trad.estadisticasPorcentajeTitle}</h3>
+                        <p style="color: var(--text-primary); margin-bottom: 8px;"><strong>${trad.estadisticasBecados}:</strong> ${total > 0 ? ((becados / total) * 100).toFixed(1) : 0}%</p>
+                        <p style="color: var(--text-primary);"><strong>${trad.estadisticasPagan}:</strong> ${total > 0 ? ((pagan / total) * 100).toFixed(1) : 0}%</p>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h2>${trad.estadisticasGraficoTitle}</h2>
+                    <div class="chart-container">
+                        <canvas id="chartEstadisticas"></canvas>
+                    </div>
+                </div>
+            `;
+
+            const ctx = document.getElementById('chartEstadisticas').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [trad.formTipoBecado, trad.formTipoPaga],
+                    datasets: [{
+                        label: trad.estadisticasGraficoTitle,
+                        data: [becados, pagan],
+                        backgroundColor: ['#007bff', '#28a745'],
+                        borderColor: ['#0056b3', '#1e7e34'],
+                        borderWidth: 1,
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: {
+                            display: true,
+                            text: trad.estadisticasGraficoTitle,
+                            color: 'var(--text-secondary)',
+                            font: { size: 14 }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: 'var(--text-secondary)', font: { size: 12 } },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: 'var(--text-secondary)', font: { size: 12 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Función para mostrar configuración
+        function mostrarConfiguracion() {
+            const trad = traducciones[configuracion.idioma];
+            const puedeConfigurar = usuarioActual && usuarioActual.rol && (usuarioActual.rol.toLowerCase() === "admin" || usuarioActual.rol.toLowerCase() === "profesor");
+            if (!puedeConfigurar) {
+                mostrarNotificacion(trad.notificacionSinPermiso, "error");
+                return;
+            }
+            document.getElementById("contenido").innerHTML = `
+                <h1 class="title">${trad.configuracionTitle}</h1>
+                
+                <div class="config-section">
+                    <h3>${trad.configInstitucionLabel}</h3>
+                    <label>${trad.configInstitucionLabel}</label>
+                    <input type="text" id="institucion" class="config-input" value="${configuracion.institucion}">
+                    <label>${trad.configComedorLabel}</label>
+                    <input type="text" id="comedor" class="config-input" value="${configuracion.comedor}">
+                </div>
+                
+                <div class="config-section">
+                    <h3>${trad.configIdiomaLabel}</h3>
+                    <select id="idioma" class="config-input" onchange="cambiarIdioma()">
+                        <option value="Español" ${configuracion.idioma === "Español" ? "selected" : ""}>Español</option>
+                        <option value="English" ${configuracion.idioma === "English" ? "selected" : ""}>English</option>
+                        <option value="Português" ${configuracion.idioma === "Português" ? "selected" : ""}>Português</option>
+                        <option value="Français" ${configuracion.idioma === "Français" ? "selected" : ""}>Français</option>
+                        <option value="Deutsch" ${configuracion.idioma === "Deutsch" ? "selected" : ""}>Deutsch</option>
+                    </select>
+                </div>
+                
+                <div class="config-section">
+                    <h3>${trad.configTemaLabel}</h3>
+                    <select id="tema" class="config-input" onchange="cambiarTema()">
+                        <option value="Oscuro" ${configuracion.tema === "Oscuro" ? "selected" : ""}>${trad.configTemaOscuro}</option>
+                        <option value="Claro" ${configuracion.tema === "Claro" ? "selected" : ""}>${trad.configTemaClaro}</option>
+                    </select>
+                </div>
+                
+                <div class="config-section">
+                    <h3>${trad.configAperturaLabel.split(" ")[0]}</h3>
+                    <label>${trad.configAperturaLabel}</label>
+                    <input type="time" id="apertura" class="config-input" value="${configuracion.apertura}">
+                    <label>${trad.configCierreLabel}</label>
+                    <input type="time" id="cierre" class="config-input" value="${configuracion.cierre}">
+                    <label>${trad.configPrecioLabel}</label>
+                    <input type="number" id="precio" class="config-input" value="${configuracion.precio}">
+                </div>
+                
+                <div class="config-section">
+                    <h3>Versión</h3>
+                    <label>Número de Versión</label>
+                    <input type="text" id="version" class="config-input" value="${configuracion.version}">
+                </div>
+                
+                <button class="save-config-btn" onclick="guardarConfiguracion()">
+                    ${trad.configGuardarBtn}
+                </button>
+            `;
+        }
+
+        // Función para cambiar idioma
+        function cambiarIdioma() {
+            const nuevoIdioma = document.getElementById("idioma").value;
+            configuracion.idioma = nuevoIdioma;
+            localStorage.setItem("configuracionComeID", JSON.stringify(configuracion));
+            aplicarIdioma(nuevoIdioma);
+        }
+
+        // Función para cambiar tema
+        function cambiarTema() {
+            const nuevoTema = document.getElementById("tema").value;
+            aplicarTema(nuevoTema);
+        }
+
+        // Función para guardar configuración
+        function guardarConfiguracion() {
+            const trad = traducciones[configuracion.idioma];
+            configuracion.institucion = document.getElementById("institucion").value;
+            configuracion.comedor = document.getElementById("comedor").value;
+            configuracion.idioma = document.getElementById("idioma").value;
+            configuracion.tema = document.getElementById("tema").value;
+            configuracion.apertura = document.getElementById("apertura").value;
+            configuracion.cierre = document.getElementById("cierre").value;
+            configuracion.precio = document.getElementById("precio").value;
+            configuracion.version = document.getElementById("version").value;
+
+            localStorage.setItem("configuracionComeID", JSON.stringify(configuracion));
+            aplicarIdioma(configuracion.idioma);
+            aplicarTema(configuracion.tema);
+            actualizarVersion();
+            mostrarNotificacion(trad.notificacionConfiguracionGuardada);
+        }
+
+        // Función para cargar configuración
+        function cargarConfiguracion() {
+            const configGuardada = localStorage.getItem("configuracionComeID");
+            if (configGuardada) {
+                configuracion = JSON.parse(configGuardada);
+            }
+        }
+
+        // Función para mostrar QR
+        function mostrarQR() {
+            const trad = traducciones[configuracion.idioma];
+            document.getElementById("modalQR").style.display = "flex";
+            document.getElementById("cedulaQR").value = "";
+            document.getElementById("codigoQR").innerHTML = "";
+            document.getElementById("cedulaQR").placeholder = trad.notificacionCedulaVacia || "Ingrese una cédula";
+        }
+function generarQR() {
+    const trad = traducciones[configuracion.idioma];
+    const cedula = document.getElementById("cedulaQR").value.trim();
+
+    if (!cedula) {
+        mostrarNotificacion(trad.notificacionCedulaVacia || "Ingrese una cédula", "error");
+        return;
+    }
+
+    const estudiante = estudiantes.find(e => e.cedula === cedula);
+    if (!estudiante) {
+        mostrarNotificacion((trad.notificacionEstudianteNoEncontrado || "No se encontró el estudiante con cédula: ") + cedula, "error");
+        return;
+    }
+
+    const qrCodeDiv = document.getElementById("codigoQR");
+    qrCodeDiv.innerHTML = "";
+
+    // Formato compacto: Nombre|Cédula|Sección|Nivel|Tipo
+    const tipoTraducido = estudiante.tipo === "Becado" ? "B" : "P"; // B = Becado, P = Paga
+    const contenidoQR = `${estudiante.nombre}|${estudiante.cedula}|${estudiante.seccion}|${estudiante.nivel || "N/A"}|${tipoTraducido}`;
+
+    try {
+        new QRCode(qrCodeDiv, {
+            text: contenidoQR,
+            width: 200,
+            height: 200,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.L // Nivel de corrección bajo (más capacidad)
+        });
+    } catch (error) {
+        console.error("Error al generar el QR:", error);
+        mostrarNotificacion("Error al generar el QR: " + error.message, "error");
+    }
+}
+        // Función para cerrar QR
+        function cerrarQR() {
+            document.getElementById("modalQR").style.display = "none";
+        }
+
+        // Función para abrir el escáner de QR
+        function abrirScanner() {
+            document.getElementById("scannerModal").style.display = "flex";
+        }
+
+        // Función para cerrar el escáner
+        function cerrarScanner() {
+            detenerScanner();
+            document.getElementById("scannerModal").style.display = "none";
+            document.getElementById("scannerResult").style.display = "none";
+        }
+
+        // Función para solicitar permiso de cámara
+        function solicitarPermisoCamara() {
+            const trad = traducciones[configuracion.idioma];
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                mostrarNotificacion(trad.notificacionCamaraNoSoportada, "error");
+                return;
+            }
+
+            navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                stream.getTracks().forEach(track => track.stop());
+                iniciarScanner();
+            })
+            .catch(err => {
+                let mensajeError = trad.notificacionErrorCamara;
+                if (err.name === "NotAllowedError") {
+                    mensajeError = trad.notificacionPermisoDenegado;
+                } else if (err.name === "NotFoundError") {
+                    mensajeError = trad.notificacionCamaraNoEncontrada;
+                }
+                mostrarNotificacion(mensajeError, "error");
+                console.error("Error al acceder a la cámara: ", err);
+            });
+        }
+
+        // Función para iniciar el escáner
+        function iniciarScanner() {
+            const trad = traducciones[configuracion.idioma];
+            const video = document.getElementById("scannerVideo");
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                mostrarNotificacion(trad.notificacionCamaraNoSoportada, "error");
+                return;
+            }
+
+            navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { exact: "environment" } }
+            })
+            .then(stream => {
+                video.srcObject = stream;
+                video.play();
+
+                scanner = new Instascan.Scanner({
+                    video: video,
+                    mirror: false
+                });
+
+                scanner.addListener('scan', function(content) {
+                    const resultDiv = document.getElementById("scannerResult");
+                    resultDiv.textContent = `${trad.notificacionEstudianteEncontrado || "Estudiante encontrado:"} ${content}`;
+                    resultDiv.style.display = "block";
+
+                    const estudiante = estudiantes.find(e => e.cedula === content || e.qr?.includes(content));
+                    if (estudiante) {
+                        mostrarNotificacion(`${trad.notificacionEstudianteEncontrado || "Estudiante encontrado:"} ${estudiante.nombre}`);
+                        registrarAsistencia(content);
+                    } else {
+                        mostrarNotificacion(`${trad.notificacionEstudianteNoEncontrado || "No se encontró el estudiante con código:"} ${content}`, "error");
+                    }
+                });
+
+                Instascan.Camera.getCameras().then(cameras => {
+                    if (cameras.length > 0) {
+                        const backCamera = cameras.find(cam => 
+                            cam.name.toLowerCase().includes("back") || 
+                            cam.name.toLowerCase().includes("environment") ||
+                            cam.name.toLowerCase().includes("rear")
+                        );
+                        scanner.start(backCamera || cameras[0]);
+                        document.getElementById("startScannerBtn").style.display = "none";
+                        document.getElementById("stopScannerBtn").style.display = "inline-block";
+                    } else {
+                        mostrarNotificacion(trad.notificacionCamaraNoEncontrada, "error");
+                    }
+                });
+            })
+            .catch(err => {
+                let mensajeError = trad.notificacionErrorCamara;
+                if (err.name === "NotAllowedError") {
+                    mensajeError = trad.notificacionPermisoDenegado;
+                } else if (err.name === "NotFoundError") {
+                    mensajeError = trad.notificacionCamaraNoEncontrada;
+                }
+                mostrarNotificacion(mensajeError, "error");
+                console.error("Error al acceder a la cámara: ", err);
+            });
+        }
+
+        // Función para detener el escáner
+        function detenerScanner() {
+            if (scanner) {
+                scanner.stop();
+                scanner = null;
+            }
+
+            const video = document.getElementById("scannerVideo");
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+            }
+
+            document.getElementById("startScannerBtn").style.display = "inline-block";
+            document.getElementById("stopScannerBtn").style.display = "none";
+        }
+
+        // Función para registrar asistencia
+        function registrarAsistencia(cedula) {
+            const trad = traducciones[configuracion.idioma];
+            const hoy = new Date().toISOString().slice(0, 10);
+            const estudiante = estudiantes.find(e => e.cedula === cedula || e.qr === cedula);
+            const asistencia = {
+                cedula: cedula,
+                fecha: hoy,
+                hora: new Date().toLocaleTimeString(),
+                estudiante: estudiante ? estudiante.nombre : cedula
+            };
+
+            db.collection("asistencias").add(asistencia).then(() => {
+                mostrarNotificacion(`${trad.notificacionAsistenciaRegistrada || "Asistencia registrada para:"} ${asistencia.estudiante}`);
+            }).catch(error => {
+                mostrarNotificacion(trad.notificacionError + ": " + error.message, "error");
+                console.error("Error al registrar asistencia: ", error);
+            });
+        }
+
+        // Función para mostrar Acerca de
+        function mostrarAcercaDe() {
+            const trad = traducciones[configuracion.idioma];
+            document.getElementById("contenido").innerHTML = `
+                <h1 class="title">${trad.acercaDeTitle}</h1>
+                <div style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px; margin-top: 15px;">
+                    <p style="color: var(--text-primary); line-height: 1.6;">
+                        ${trad.acercaDeDescripcion}
+                    </p>
+                    <p style="color: var(--text-primary); line-height: 1.6; margin-top: 12px;">
+                        ${trad.acercaDeVersion.replace("1.6.0", configuracion.version)}<br>
+                        ${trad.acercaDeDesarrollado}
+                    </p>
+                </div>
+            `;
+        }
+
+        // Función para exportar a Excel
+        function exportarAExcel() {
+            const trad = traducciones[configuracion.idioma];
+            const datos = estudiantes.map(estudiante => ({
+                "Nombre": estudiante.nombre,
+                "Sección": estudiante.seccion,
+                "Nivel": estudiante.nivel || "N/A",
+                "Tipo": estudiante.tipo === "Becado" ? trad.formTipoBecado : trad.formTipoPaga,
+                "Cédula": estudiante.cedula
+            }));
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(datos);
+            XLSX.utils.sheet_add_aoa(ws, [[`Institución: ${configuracion.institucion}`]], { origin: -1 });
+            XLSX.utils.sheet_add_aoa(ws, [[`Fecha: ${new Date().toLocaleDateString()}`]], { origin: -1 });
+            XLSX.utils.sheet_add_aoa(ws, [[]], { origin: -1 });
+            XLSX.utils.book_append_sheet(wb, ws, "Estudiantes");
+            XLSX.writeFile(wb, `Lista_de_Estudiantes_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            document.getElementById("dropdownExport").classList.remove("show");
+            mostrarNotificacion(trad.notificacionExportExcel);
+        }
+
+        // Función para exportar a PDF
+        function exportarAPDF() {
+            const trad = traducciones[configuracion.idioma];
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(14);
+            doc.text(`Lista de Estudiantes - ${configuracion.institucion}`, 14, 15);
+            doc.setFontSize(10);
+            doc.text(`Fecha: ${new Date().toLocaleDateString()}`, 14, 22);
+            const headers = [[trad.tablaNombre, trad.tablaSeccion, trad.tablaNivel, trad.tablaTipo, trad.tablaQR]];
+            const data = estudiantes.map(estudiante => [
+                estudiante.nombre,
+                estudiante.seccion,
+                estudiante.nivel || "N/A",
+                estudiante.tipo === "Becado" ? trad.formTipoBecado : trad.formTipoPaga,
+                estudiante.cedula
+            ]);
+            doc.autoTable({
+                head: headers,
+                body: data,
+                startY: 30,
+                styles: {
+                    fontSize: 8,
+                    cellPadding: 1.5,
+                    overflow: 'linebreak',
+                    tableWidth: 'auto',
+                    halign: 'left',
+                    textColor: 0
+                },
+                headStyles: {
+                    fillColor: [22, 91, 211],
+                    textColor: 255,
+                    fontStyle: 'bold'
+                },
+                bodyStyles: {
+                    fillColor: [240, 240, 240],
+                    textColor: 0
+                },
+                alternateRowStyles: {
+                    fillColor: [220, 220, 220]
+                }
+            });
+            doc.save(`Lista_de_Estudiantes_${new Date().toISOString().slice(0, 10)}.pdf`);
+            document.getElementById("dropdownExport").classList.remove("show");
+            mostrarNotificacion(trad.notificacionExportPDF);
+        }
+
+        // Función para alternar el menú desplegable de Exportar
+        function toggleDropdown(event) {
+            event.stopPropagation();
+            const dropdown = document.getElementById("dropdownExport");
+            document.getElementById("dropdownQR").classList.remove("show");
+            dropdown.classList.toggle("show");
+        }
+
+        // Función para alternar el menú desplegable de QR
+        function toggleQRDropdown(event) {
+            event.stopPropagation();
+            const dropdown = document.getElementById("dropdownQR");
+            document.getElementById("dropdownExport").classList.remove("show");
+            dropdown.classList.toggle("show");
+        }
+
+        // Función para alternar el menú desplegable de Exportar en móvil
+        function toggleDropdownMobile() {
+            const dropdown = document.getElementById("dropdownExportMobile");
+            dropdown.style.display = dropdown.style.display === "none" ? "block" : "none";
+        }
+
+        // Función para alternar el menú desplegable de QR en móvil
+        function toggleQRDropdownMobile() {
+            const dropdown = document.getElementById("dropdownQRMobile");
+            dropdown.style.display = dropdown.style.display === "none" ? "block" : "none";
+        }
+
+        // Cerrar los menús desplegables al hacer clic fuera de ellos
+        window.onclick = function(event) {
+            if (!event.target.closest('.dropdown')) {
+                const dropdowns = document.getElementsByClassName("dropdown-content");
+                for (let i = 0; i < dropdowns.length; i++) {
+                    const openDropdown = dropdowns[i];
+                    if (openDropdown.classList.contains('show')) {
+                        openDropdown.classList.remove('show');
+                    }
+                }
+            }
+        };
+
+        // Función para aplicar el tema
+        function aplicarTema(tema) {
+            const body = document.body;
+            if (tema === "Claro") {
+                body.classList.add("light-theme");
+                body.classList.remove("dark-theme");
+            } else {
+                body.classList.remove("light-theme");
+                body.classList.add("dark-theme");
+            }
+            configuracion.tema = tema;
+            localStorage.setItem("configuracionComeID", JSON.stringify(configuracion));
+        }
+
+        // Función para aplicar el idioma a toda la interfaz
+        function aplicarIdioma(idioma) {
+            const trad = traducciones[idioma];
+            if (!trad) return;
+            
+            document.getElementById("headerLogo").textContent = trad.headerLogo;
+            document.getElementById("headerAcercaDe").textContent = trad.headerAcercaDe;
+            document.getElementById("headerAyuda").textContent = trad.headerAyuda;
+            actualizarVersion();
+            
+            document.getElementById("sidebarLogo").textContent = trad.sidebarLogo;
+            document.getElementById("menuGeneralTitle").textContent = trad.menuGeneralTitle;
+            document.getElementById("menuDashboard").textContent = trad.menuDashboard;
+            document.getElementById("menuEstudiantes").textContent = trad.menuEstudiantes;
+            document.getElementById("menuEstudiantesPorNivel").textContent = trad.menuEstudiantesPorNivel;
+            document.getElementById("menuEstadisticas").textContent = trad.menuEstadisticas;
+            document.getElementById("menuGestionRoles").textContent = trad.menuGestionRoles;
+            document.getElementById("menuQR").textContent = trad.menuQR;
+            document.getElementById("menuGenerarQR").textContent = trad.menuGenerarQR;
+            document.getElementById("menuEscanearQR").textContent = trad.menuEscanearQR;
+            document.getElementById("menuSistemaTitle").textContent = trad.menuSistemaTitle;
+            document.getElementById("menuConfiguracion").textContent = trad.menuConfiguracion;
+            document.getElementById("menuCerrarSesion").textContent = trad.menuCerrarSesion;
+            document.getElementById("menuExportar").textContent = trad.menuExportar;
+            document.getElementById("exportExcel").textContent = trad.exportExcel;
+            document.getElementById("exportPDF").textContent = trad.exportPDF;
+            
+            document.getElementById("menuSearch").placeholder = trad.btnBuscar;
+            document.getElementById("idioma").value = idioma;
+            document.getElementById("tema").value = configuracion.tema;
+
+            // Actualizar menú móvil
+            document.getElementById("mobileDashboard").textContent = trad.mobileDashboard;
+            document.getElementById("mobileEstudiantes").textContent = trad.mobileEstudiantes;
+            document.getElementById("mobilePorNivel").textContent = trad.mobilePorNivel;
+            document.getElementById("mobileEstadisticas").textContent = trad.mobileEstadisticas;
+            document.getElementById("mobileGestionRoles").textContent = trad.mobileGestionRoles;
+            document.getElementById("mobileExportar").textContent = trad.mobileExportar;
+            document.getElementById("mobileExportExcel").textContent = trad.mobileExportExcel;
+            document.getElementById("mobileExportPDF").textContent = trad.mobileExportPDF;
+            document.getElementById("mobileQR").textContent = trad.mobileQR;
+            document.getElementById("mobileGenerarQR").textContent = trad.mobileGenerarQR;
+            document.getElementById("mobileEscanearQR").textContent = trad.mobileEscanearQR;
+            document.getElementById("mobileConfiguracion").textContent = trad.mobileConfiguracion;
+            document.getElementById("mobileCerrarSesion").textContent = trad.mobileCerrarSesion;
+        }
+
+        // Función para actualizar la versión en el footer
+        function actualizarVersion() {
+            const trad = traducciones[configuracion.idioma];
+            document.getElementById("versionText").textContent = trad.versionText.replace("1.6.0", configuracion.version);
+        }
+
+        // Función para mostrar el tutorial
+        function mostrarTutorial() {
+            const trad = traducciones[configuracion.idioma];
+            document.getElementById("tutorialModal").style.display = "flex";
+            
+            document.getElementById("tutorialTitle").textContent = trad.tutorialTitle;
+            document.getElementById("tutorialPaso1Titulo").textContent = trad.tutorialPaso1Titulo;
+            document.getElementById("tutorialPaso1Texto").textContent = trad.tutorialPaso1Texto;
+            document.getElementById("tutorialPaso2Titulo").textContent = trad.tutorialPaso2Titulo;
+            document.getElementById("tutorialPaso2Texto").textContent = trad.tutorialPaso2Texto;
+            document.getElementById("tutorialPaso3Titulo").textContent = trad.tutorialPaso3Titulo;
+            document.getElementById("tutorialPaso3Texto").textContent = trad.tutorialPaso3Texto;
+            document.getElementById("tutorialPasoRolesTitulo").textContent = trad.tutorialPasoRolesTitulo || "Gestiona Roles de Usuario";
+            document.getElementById("tutorialPasoRolesTexto").textContent = trad.tutorialPasoRolesTexto || "Usa el menú 'Gestionar Roles' para asignar o cambiar roles a los usuarios (Admin, Profesor, Estudiante).";
+            document.getElementById("tutorialPasoNivelTitulo").textContent = trad.tutorialPasoNivelTitulo || "Organiza por Nivel";
+            document.getElementById("tutorialPasoNivelTexto").textContent = trad.tutorialPasoNivelTexto || "Usa el menú 'Por Nivel' para ver a los estudiantes agrupados por su nivel (7mo a 12mo).";
+            document.getElementById("tutorialPaso4Titulo").textContent = trad.tutorialPaso4Titulo;
+            document.getElementById("tutorialPaso4Texto").textContent = trad.tutorialPaso4Texto;
+            document.getElementById("tutorialPaso5Titulo").textContent = trad.tutorialPaso5Titulo;
+            document.getElementById("tutorialPaso5Texto").textContent = trad.tutorialPaso5Texto;
+            document.getElementById("tutorialPaso6Titulo").textContent = trad.tutorialPaso6Titulo;
+            document.getElementById("tutorialPaso6Texto").textContent = trad.tutorialPaso6Texto;
+            document.getElementById("tutorialNoVolverAMostrarBtn").textContent = trad.tutorialNoVolverAMostrarBtn;
+            document.getElementById("tutorialEntendidoBtn").textContent = trad.tutorialEntendidoBtn;
+        }
+
+        // Función para cerrar el tutorial
+        function cerrarTutorial() {
+            document.getElementById("tutorialModal").style.display = "none";
+        }
+
+        // Función para cerrar sesión
+        function cerrarSesion() {
+            firebase.auth().signOut().then(() => {
+                window.location.href = "index.html";
+            }).catch(error => {
+                const trad = traducciones[configuracion.idioma];
+                mostrarNotificacion(`${trad.notificacionError}: ${error.message}`, "error");
+            });
+        }
+
+        // Función para toggle el sidebar
+        function toggleSidebar() {
+            const sidebar = document.getElementById("sidebar");
+            sidebar.classList.toggle("collapsed");
+            if (sidebar.classList.contains("collapsed")) {
+                localStorage.setItem("sidebar", "cerrada");
+            } else {
+                localStorage.setItem("sidebar", "abierta");
+            }
+        }
+
+        // Función para toggle el menú móvil
+        function toggleMobileMenu() {
+            const mobileMenu = document.getElementById("mobileMenu");
+            mobileMenu.classList.toggle("show");
+        }
+
+        // Función para cerrar el menú móvil
+        function closeMobileMenu() {
+            document.getElementById("mobileMenu").classList.remove("show");
+        }
+
+        // Función para actualizar el rol del usuario en el header
+        function actualizarRolUsuario() {
+            if (usuarioActual) {
+                const trad = traducciones[configuracion.idioma];
+                let rolTexto = "";
+                switch((usuarioActual.rol || "").toLowerCase()) {
+                    case "admin":
+                        rolTexto = trad.headerRoleAdmin || "Admin";
+                        break;
+                    case "profesor":
+                        rolTexto = trad.headerRoleProfesor || "Profesor";
+                        break;
+                    case "estudiante":
+                        rolTexto = trad.headerRoleEstudiante || "Estudiante";
+                        break;
+                }
+                document.getElementById("userRole").textContent = rolTexto;
+            }
+        }
+        window.onload = function() {
+            mostrarLoading();
+            cargarConfiguracion();
+            
+            setTimeout(() => {
+                ocultarLoading();
+                mostrarDashboard();
+                
+                const tutorialMostrado = localStorage.getItem("tutorialMostrado");
+                if (!tutorialMostrado) {
+                    setTimeout(() => {
+                        mostrarTutorial();
+                    }, 1000);
+                }
+            }, 500);
+            
+            firebase.auth().onAuthStateChanged((user) => {
+                if (!user) {
+                    setTimeout(() => {
+                        window.location.href = "index.html";
+                    }, 1000);
+                } else {
+                
+                    // Cargar datos del usuario desde Firestore
+                    db.collection("usuarios").doc(user.uid).get().then((doc) => {
+                        if (doc.exists) {
+                            usuarioActual = { uid: user.uid, ...doc.data() };
+                            actualizarRolUsuario();
+                            cargarEstudiantes();
+                        } else {
+                            // Si no existe el documento de usuario, asignar rol por defecto (estudiante)
+                            usuarioActual = { uid: user.uid, rol: "estudiante", nombre: user.displayName || "Usuario" };
+                            actualizarRolUsuario();
+                            cargarEstudiantes();
+                        }
+                    }).catch(error => {
+                        console.error("Error al cargar datos del usuario: ", error);
+                        usuarioActual = { uid: user.uid, rol: "estudiante", nombre: user.displayName || "Usuario" };
+                        actualizarRolUsuario();
+                        cargarEstudiantes();
+                    });
+                }
+                
+
+            });
+            
+            
+            const estadoGuardado = localStorage.getItem("sidebar");
+            if (estadoGuardado === "cerrada") {
+                document.getElementById("sidebar").classList.add("collapsed");
+            }
+            
+            aplicarTema(configuracion.tema);
+            aplicarIdioma(configuracion.idioma);
+            actualizarVersion();
+
+            document.getElementById("toggleSidebar").addEventListener("click", toggleSidebar);
+
+            document.getElementById("menuSearch").addEventListener("keyup", function() {
+                const texto = this.value.toLowerCase();
+                const botones = document.querySelectorAll(".menu button, .dropdown-btn");
+                botones.forEach(btn => {
+                    const nombre = btn.textContent.toLowerCase();
+                    if (nombre.includes(texto)) {
+                        btn.style.display = "flex";
+                    } else {
+                        btn.style.display = "none";
+                    }
+                });
+            });
+            
+        };
+
+        firebase.auth().onAuthStateChanged((user) => {
+    if (!user) {
+        setTimeout(() => {
+            window.location.href = "index.html";
+        }, 1000);
+    } else {
+        db.collection("usuarios").doc(user.uid).get().then((doc) => {
+            if (doc.exists) {
+                usuarioActual = { uid: user.uid, ...doc.data() };
+                actualizarRolUsuario();
+                actualizarMenuSegunRol(); // <-- Agregar esta línea
+                cargarEstudiantes();
+            } else {
+                usuarioActual = { uid: user.uid, rol: "estudiante", nombre: user.displayName || "Usuario" };
+                actualizarRolUsuario();
+                actualizarMenuSegunRol(); // <-- Agregar esta línea
+                cargarEstudiantes();
+            }
+        }).catch(error => {
+            console.error("Error al cargar datos del usuario: ", error);
+            usuarioActual = { uid: user.uid, rol: "estudiante", nombre: user.displayName || "Usuario" };
+            actualizarRolUsuario();
+            actualizarMenuSegunRol(); // <-- Agregar esta línea
+            cargarEstudiantes();
+        });
+    }
+});
+    // Función para alternar el menú del perfil
+function toggleUserProfile() {
+    const dropdown = document.getElementById("userProfileDropdown");
+    dropdown.classList.toggle("show");
+}
+
+function actualizarPerfilUsuario() {
+    if (usuarioActual) {
+        const trad = traducciones[configuracion.idioma];
+        document.getElementById("userName").textContent = usuarioActual.nombre || usuarioActual.correo || "Usuario";
+        document.getElementById("userRole").textContent = getRolTraducido(usuarioActual.rol);
+        document.getElementById("profileName").textContent = usuarioActual.nombre || usuarioActual.correo || "Usuario";
+        document.getElementById("profileRole").textContent = getRolTraducido(usuarioActual.rol);
+
+        // Fecha de último inicio de sesión (simulada)
+        const lastLogin = localStorage.getItem(`lastLogin_${usuarioActual.uid}`);
+        document.getElementById("profileLastLogin").textContent = lastLogin ? new Date(lastLogin).toLocaleString() : "No disponible";
+    }
+}
+
+// Función para obtener el rol traducido
+function getRolTraducido(rol) {
+    if (!rol) return "Estudiante";
+    const trad = traducciones[configuracion.idioma];
+    switch(rol.toLowerCase()) {
+        case "admin": return trad.headerRoleAdmin || "Admin";
+        case "profesor": return trad.headerRoleProfesor || "Profesor";
+        case "estudiante": return trad.headerRoleEstudiante || "Estudiante";
+        default: return rol;
+    }
+}
+
+// Función para registrar el inicio de sesión
+function registrarInicioSesion() {
+    if (usuarioActual) {
+        localStorage.setItem(`lastLogin_${usuarioActual.uid}`, new Date().toISOString());
+    }
+}
+
+// Actualizar el perfil al cargar la página
+window.onload = function() {
+    mostrarLoading();
+    cargarConfiguracion();
+
+    setTimeout(() => {
+        ocultarLoading();
+        mostrarDashboard();
+
+        const tutorialMostrado = localStorage.getItem("tutorialMostrado");
+        if (!tutorialMostrado) {
+            setTimeout(() => {
+                mostrarTutorial();
+            }, 1000);
+        }
+    }, 500);
+
+firebase.auth().onAuthStateChanged((user) => {
+    if (!user) {
+        window.location.href = "index.html";
+    } else {
+        db.collection("usuarios").doc(user.uid).get().then((doc) => {
+            if (doc.exists) {
+                usuarioActual = { uid: user.uid, ...doc.data() };
+                actualizarPerfilUsuario(); // Actualiza el perfil en el header
+                actualizarMenuSegunRol();  // Oculta/muestra "Gestionar Roles"
+                cargarEstudiantes();
+            } else {
+                // Si no existe el documento, asigna valores por defecto
+                usuarioActual = { uid: user.uid, rol: "estudiante", nombre: user.displayName || "Usuario" };
+                actualizarPerfilUsuario();
+                actualizarMenuSegunRol();
+                cargarEstudiantes();
+            }
+        }).catch(error => {
+            console.error("Error al cargar usuario: ", error);
+        });
+    }
+});
+
+    // Cerrar el menú del perfil al hacer clic fuera
+    window.addEventListener("click", function(event) {
+        const userProfile = document.getElementById("userProfile");
+        const userProfileDropdown = document.getElementById("userProfileDropdown");
+
+        if (!event.target.closest("#userProfile") && userProfileDropdown.classList.contains("show")) {
+            userProfileDropdown.classList.remove("show");
+        }
+    });
+
+    const estadoGuardado = localStorage.getItem("sidebar");
+    if (estadoGuardado === "cerrada") {
+        document.getElementById("sidebar").classList.add("collapsed");
+    }
+
+    aplicarTema(configuracion.tema);
+    aplicarIdioma(configuracion.idioma);
+    actualizarVersion();
+
+    document.getElementById("toggleSidebar").addEventListener("click", toggleSidebar);
+
+    document.getElementById("menuSearch").addEventListener("keyup", function() {
+        const texto = this.value.toLowerCase();
+        const botones = document.querySelectorAll(".menu button, .dropdown-btn");
+        botones.forEach(btn => {
+            const nombre = btn.textContent.toLowerCase();
+            if (nombre.includes(texto)) {
+                btn.style.display = "flex";
+            } else {
+                btn.style.display = "none";
+            }
+        });
+    });
+};
+    </script>
+</body>
+
+</html>
